@@ -1,0 +1,340 @@
+{
+  "package": "TheLastSettlement-1.0.0.tfmod",
+  "sha256": "2ae3c06cfaecf1785b8caf4d5d3f66518256b68f60d6788b4fa73e9b9efa0296",
+  "checks": {
+    "cinq": true,
+    "campagne": true,
+    "artisanat": true,
+    "carry": true,
+    "move": true,
+    "mine": true,
+    "west": true,
+    "hall": true,
+    "farm": true,
+    "bridge": true,
+    "house": true,
+    "cancel": true,
+    "mine20": true,
+    "assaut": true,
+    "wavesave": true,
+    "reload": true,
+    "loss": true,
+    "reset": true,
+    "habitation": true,
+    "large": true,
+    "normal": true,
+    "slot": true,
+    "resume": true,
+    "keys": true,
+    "mouse": true,
+    "state": true,
+    "pad": true,
+    "cadence": true
+  },
+  "commandes": "Entrées automatisées de Triforge",
+  "triforge": "1.10.1",
+  "api": "14.33",
+  "motifs": 132,
+  "substitutions": 0,
+  "collisions": {
+    "sections": 6,
+    "sous_tuiles_par_section": 4,
+    "états": [
+      "Solid",
+      "Floor"
+    ]
+  },
+  "parties": {
+    "cinq": {
+      "dernierJour": 5,
+      "victoire": "Five",
+      "pas": 35663,
+      "secondesSimulation": 1188.767,
+      "foyerAprèsChaqueSiège": [
+        300,
+        300,
+        282,
+        300,
+        222
+      ],
+      "éliminations": 33,
+      "convois": 0,
+      "bonusMoulin": 0,
+      "épéeTrempée": false,
+      "outilsAffûtés": false,
+      "planBastion": false,
+      "sourceFermée": false,
+      "sceaux": 0
+    },
+    "habitation": {
+      "dernierJour": 5,
+      "victoire": "Five",
+      "pas": 34932,
+      "secondesSimulation": 1164.4,
+      "foyerAprèsChaqueSiège": [
+        300,
+        300,
+        300,
+        300,
+        291
+      ],
+      "éliminations": 33,
+      "convois": 0,
+      "bonusMoulin": 0,
+      "épéeTrempée": false,
+      "outilsAffûtés": false,
+      "planBastion": false,
+      "sourceFermée": false,
+      "sceaux": 0
+    },
+    "campagne": {
+      "dernierJour": 30,
+      "victoire": "Won",
+      "pas": 216800,
+      "secondesSimulation": 7226.667,
+      "foyerAprèsChaqueSiège": [
+        300,
+        300,
+        282,
+        300,
+        222,
+        300,
+        300,
+        300,
+        300,
+        300,
+        300,
+        300,
+        300,
+        268,
+        177,
+        300,
+        300,
+        300,
+        292,
+        153,
+        292,
+        300,
+        300,
+        229,
+        244,
+        212,
+        290,
+        300,
+        69,
+        195
+      ],
+      "éliminations": 298,
+      "convois": 0,
+      "bonusMoulin": 0,
+      "épéeTrempée": false,
+      "outilsAffûtés": false,
+      "planBastion": true,
+      "sourceFermée": true,
+      "sceaux": 3
+    },
+    "artisanat": {
+      "dernierJour": 30,
+      "victoire": "Won",
+      "pas": 214692,
+      "secondesSimulation": 7156.4,
+      "foyerAprèsChaqueSiège": [
+        300,
+        300,
+        282,
+        300,
+        222,
+        300,
+        300,
+        237,
+        300,
+        300,
+        273,
+        300,
+        273,
+        300,
+        227,
+        236,
+        300,
+        300,
+        300,
+        228,
+        201,
+        300,
+        300,
+        290,
+        202,
+        300,
+        290,
+        300,
+        291,
+        176
+      ],
+      "éliminations": 300,
+      "convois": 23,
+      "bonusMoulin": 128,
+      "épéeTrempée": true,
+      "outilsAffûtés": true,
+      "planBastion": true,
+      "sourceFermée": true,
+      "sceaux": 3
+    }
+  },
+  "cadence": {
+    "jour": {
+      "séries": 4,
+      "secondes": 20.016,
+      "dessins": 1200,
+      "dessinsParSeconde": 59.95,
+      "calculMoyenMs": 0.019,
+      "dessinMoyenMs": 1.914
+    },
+    "nuit": {
+      "séries": 4,
+      "secondes": 20.011,
+      "dessins": 664,
+      "dessinsParSeconde": 33.18,
+      "calculMoyenMs": 0.029,
+      "dessinMoyenMs": 2.183
+    }
+  },
+  "secondeMesure": {
+    "jour": {
+      "séries": 4,
+      "secondes": 20.021,
+      "dessins": 1199,
+      "dessinsParSeconde": 59.89,
+      "calculMoyenMs": 0.019,
+      "dessinMoyenMs": 1.883
+    },
+    "nuit": {
+      "séries": 4,
+      "secondes": 20.002,
+      "dessins": 1199,
+      "dessinsParSeconde": 59.94,
+      "calculMoyenMs": 0.021,
+      "dessinMoyenMs": 2.119
+    }
+  },
+  "tempsRéel": {
+    "secondesParProcessus": [
+      878.014,
+      341.481
+    ],
+    "secondesCumulées": 1219.495,
+    "renduParProcessus": [
+      {
+        "séries": 174,
+        "secondes": 870.984,
+        "dessins": 30240,
+        "dessinsParSeconde": 34.72,
+        "calculMoyenMs": 0.02,
+        "dessinMoyenMs": 2.624
+      },
+      {
+        "séries": 67,
+        "secondes": 335.322,
+        "dessins": 20040,
+        "dessinsParSeconde": 59.76,
+        "calculMoyenMs": 0.017,
+        "dessinMoyenMs": 1.71
+      }
+    ],
+    "sériesSous35": 154,
+    "sériesAuMoins58": 81,
+    "étatFinalIdentique": true,
+    "son": false,
+    "résolution": "1280x720",
+    "mêmeBilanQueCinq": true,
+    "complet": {
+      "séries": 241,
+      "secondes": 1206.306,
+      "dessins": 50280,
+      "dessinsParSeconde": 41.68,
+      "calculMoyenMs": 0.019,
+      "dessinMoyenMs": 2.26
+    },
+    "Day": {
+      "séries": 149,
+      "secondes": 745.742,
+      "dessins": 30639,
+      "dessinsParSeconde": 41.09,
+      "calculMoyenMs": 0.018,
+      "dessinMoyenMs": 2.13
+    },
+    "Dusk": {
+      "séries": 30,
+      "secondes": 149.991,
+      "dessins": 6481,
+      "dessinsParSeconde": 43.21,
+      "calculMoyenMs": 0.016,
+      "dessinMoyenMs": 2.338
+    },
+    "Night": {
+      "séries": 62,
+      "secondes": 310.573,
+      "dessins": 13160,
+      "dessinsParSeconde": 42.37,
+      "calculMoyenMs": 0.021,
+      "dessinMoyenMs": 2.523
+    }
+  },
+  "affichage": {
+    "A": {
+      "consigne": {
+        "resolution": "1280x720",
+        "renderLines": 720,
+        "fpsLimit": 60
+      },
+      "tailleMesurée": [
+        1280,
+        720
+      ],
+      "dessins": 1194,
+      "secondes": 20.029,
+      "dessinsParSeconde": 59.61
+    },
+    "B": {
+      "consigne": {
+        "resolution": "1280x720",
+        "renderLines": 720,
+        "fpsLimit": 120
+      },
+      "tailleMesurée": [
+        1280,
+        720
+      ],
+      "dessins": 2384,
+      "secondes": 20.02,
+      "dessinsParSeconde": 119.08
+    },
+    "C": {
+      "consigne": {
+        "resolution": "800x450",
+        "renderLines": 450,
+        "fpsLimit": 60
+      },
+      "tailleMesurée": [
+        800,
+        450
+      ],
+      "dessins": 1196,
+      "secondes": 20.003,
+      "dessinsParSeconde": 59.79
+    },
+    "D": {
+      "consigne": {
+        "resolution": "1280x720",
+        "renderLines": 720,
+        "fpsLimit": 60
+      },
+      "tailleMesurée": [
+        1280,
+        720
+      ],
+      "dessins": 1196,
+      "secondes": 20.022,
+      "dessinsParSeconde": 59.73
+    }
+  }
+}

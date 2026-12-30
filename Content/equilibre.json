@@ -1,0 +1,222 @@
+{
+  "DaySeconds": 150,
+  "DuskSeconds": 30,
+  "InitialWood": 12,
+  "InitialStone": 4,
+  "InitialFood": 8,
+  "InitialBeds": 3,
+  "Hearth": 300,
+  "WorkSeconds": 30,
+  "ManualSeconds": 3,
+  "WoodYield": 3,
+  "StoneYield": 2,
+  "FoodYield": 2,
+  "FarmYield": 4,
+  "ConvoyWood": 6,
+  "HeroLife": 100,
+  "Sword": 18,
+  "SwordCooldown": 13,
+  "TowerDamage": 14,
+  "TowerRange": 158,
+  "TowerInterval": 34,
+  "Buildings": {
+    "Wall": {
+      "Name": "Palissade",
+      "Wood": 1,
+      "Stone": 0,
+      "Seconds": 4,
+      "Life": 95,
+      "Width": 1,
+      "Height": 1
+    },
+    "Gate": {
+      "Name": "Porte",
+      "Wood": 3,
+      "Stone": 0,
+      "Seconds": 8,
+      "Life": 155,
+      "Width": 1,
+      "Height": 1
+    },
+    "Tower": {
+      "Name": "Tour de guet",
+      "Wood": 6,
+      "Stone": 4,
+      "Seconds": 22,
+      "Life": 210,
+      "Width": 2,
+      "Height": 2
+    },
+    "House": {
+      "Name": "Habitation",
+      "Wood": 9,
+      "Stone": 2,
+      "Seconds": 24,
+      "Life": 180,
+      "Width": 3,
+      "Height": 2
+    },
+    "Farm": {
+      "Name": "Ferme",
+      "Wood": 6,
+      "Stone": 2,
+      "Seconds": 18,
+      "Life": 145,
+      "Width": 4,
+      "Height": 3
+    },
+    "Bridge": {
+      "Name": "Pont-levis",
+      "Wood": 8,
+      "Stone": 4,
+      "Seconds": 22,
+      "Life": 240,
+      "Width": 4,
+      "Height": 2
+    },
+    "Hall": {
+      "Name": "Maison commune",
+      "Wood": 0,
+      "Stone": 0,
+      "Seconds": 15,
+      "Life": 250,
+      "Width": 5,
+      "Height": 2
+    },
+    "Store": {
+      "Name": "Réserve",
+      "Wood": 0,
+      "Stone": 0,
+      "Seconds": 12,
+      "Life": 165,
+      "Width": 3,
+      "Height": 2
+    },
+    "Fire": {
+      "Name": "Foyer",
+      "Wood": 0,
+      "Stone": 0,
+      "Seconds": 0,
+      "Life": 300,
+      "Width": 1,
+      "Height": 1
+    },
+    "Smithy": {
+      "Name": "Forge",
+      "Wood": 5,
+      "Stone": 4,
+      "Seconds": 22,
+      "Life": 230,
+      "Width": 3,
+      "Height": 2
+    },
+    "Mill": {
+      "Name": "Moulin",
+      "Wood": 8,
+      "Stone": 3,
+      "Seconds": 24,
+      "Life": 240,
+      "Width": 3,
+      "Height": 2
+    },
+    "RockWall": {
+      "Name": "Rempart",
+      "Wood": 1,
+      "Stone": 2,
+      "Seconds": 6,
+      "Life": 320,
+      "Width": 1,
+      "Height": 1
+    },
+    "Keep": {
+      "Name": "Bastion",
+      "Wood": 9,
+      "Stone": 8,
+      "Seconds": 30,
+      "Life": 420,
+      "Width": 3,
+      "Height": 2
+    }
+  },
+  "Enemies": {
+    "Raider": {
+      "Name": "Pillard",
+      "Life": 40,
+      "Speed": 32,
+      "Damage": 8,
+      "Period": 42
+    },
+    "Claw": {
+      "Name": "Griffe",
+      "Life": 47,
+      "Speed": 36,
+      "Damage": 10,
+      "Period": 44
+    },
+    "Bow": {
+      "Name": "Tireur",
+      "Life": 34,
+      "Speed": 30,
+      "Damage": 9,
+      "Period": 57
+    },
+    "Wing": {
+      "Name": "Aile",
+      "Life": 29,
+      "Speed": 48,
+      "Damage": 7,
+      "Period": 34
+    },
+    "Breaker": {
+      "Name": "Briseur",
+      "Life": 99,
+      "Speed": 30,
+      "Damage": 14,
+      "Period": 46
+    },
+    "Chief": {
+      "Name": "Chef de siège",
+      "Life": 235,
+      "Speed": 33,
+      "Damage": 17,
+      "Period": 44
+    }
+  },
+  "Nights": [
+    [
+      "0 S Claw",
+      "12 S Claw",
+      "24 S Raider",
+      "37 S Claw"
+    ],
+    [
+      "0 S Raider Claw",
+      "17 W Bow",
+      "33 S Claw Raider"
+    ],
+    [
+      "0 W Raider Claw",
+      "13 E Wing Wing",
+      "24 S Claw Raider",
+      "37 W Bow"
+    ],
+    [
+      "0 E Breaker Claw",
+      "9 W Raider Bow",
+      "24 E Claw Claw",
+      "36 W Raider Wing"
+    ],
+    [
+      "0 S Claw Bow Raider",
+      "15 E Breaker Claw Wing",
+      "31 W Chief Claw Bow"
+    ]
+  ],
+  "ForgePrice": 2,
+  "SwordGain": 10,
+  "MillYield": 2,
+  "KeepDamage": 24,
+  "KeepRange": 202,
+  "KeepPeriod": 31,
+  "RiftLife": 125
+}

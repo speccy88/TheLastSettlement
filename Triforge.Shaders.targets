@@ -1,0 +1,37 @@
+<Project>
+  <!--
+    The mod's shaders (docs/wiki/Shaders.md): each .fx file of its Shaders folder compiled by MonoGame's effect compiler into
+    Shaders\(name).mgfx beside the mod's library, where ModContext.AddShader reads it. Nothing is done, and nothing downloaded, for a
+    mod that has none.
+    - the compiler (dotnet-mgfxc) is fetched from nuget.org the first time, into the project's .triforge\Tools;
+    - it runs on Windows. Elsewhere MonoGame's wants Wine (MGFXC_WINE_PATH); or -p:TriforgeShaderCompiler="command" names another
+      one, called with the .fx, the .mgfx and /Profile:OpenGL.
+  -->
+  <PropertyGroup>
+    <!-- the version whose compiled files this Triforge reads -->
+    <TriforgeShaderCompilerVersion>3.8.4.1</TriforgeShaderCompilerVersion>
+    <_TfShaderTools>$(MSBuildProjectDirectory)/.triforge/Tools/mgfxc-$(TriforgeShaderCompilerVersion)</_TfShaderTools>
+    <_TfShaderToolFile>$(_TfShaderTools)/mgfxc</_TfShaderToolFile>
+    <_TfShaderToolFile Condition="'$(OS)' == 'Windows_NT'">$(_TfShaderToolFile).exe</_TfShaderToolFile>
+    <_TfOwnCompiler Condition="'$(TriforgeShaderCompiler)' == ''">true</_TfOwnCompiler>
+    <TriforgeShaderCompiler Condition="'$(_TfOwnCompiler)' == 'true'">&quot;$(_TfShaderToolFile)&quot;</TriforgeShaderCompiler>
+  </PropertyGroup>
+  <ItemGroup>
+    <TriforgeShader Include="Shaders/**/*.fx" />
+    <_TfShaderPart Include="Shaders/**/*.fxh" />
+    <None Remove="Shaders/**" />
+    <None Include="@(TriforgeShader->'$(IntermediateOutputPath)Shaders/%(RecursiveDir)%(Filename).mgfx')" Link="Shaders/%(RecursiveDir)%(Filename).mgfx"
+          CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <Target Name="TriforgeShaderCompilerSetup" Condition="'$(DesignTimeBuild)' != 'true' and '@(TriforgeShader)' != '' and '$(_TfOwnCompiler)' == 'true' and !Exists('$(_TfShaderToolFile)')">
+    <Exec Command="dotnet tool install dotnet-mgfxc --version $(TriforgeShaderCompilerVersion) --tool-path &quot;$(_TfShaderTools)&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
+
+  <Target Name="TriforgeShaders" DependsOnTargets="TriforgeShaderCompilerSetup" BeforeTargets="AssignTargetPaths;CoreCompile"
+          Condition="'$(DesignTimeBuild)' != 'true' and '@(TriforgeShader)' != ''"
+          Inputs="%(TriforgeShader.FullPath);@(_TfShaderPart)" Outputs="$(IntermediateOutputPath)Shaders/%(TriforgeShader.RecursiveDir)%(TriforgeShader.Filename).mgfx">
+    <MakeDir Directories="$(IntermediateOutputPath)Shaders/%(TriforgeShader.RecursiveDir)" />
+    <Exec Command="$(TriforgeShaderCompiler) &quot;%(TriforgeShader.FullPath)&quot; &quot;$([System.IO.Path]::GetFullPath('$(IntermediateOutputPath)Shaders/%(TriforgeShader.RecursiveDir)%(TriforgeShader.Filename).mgfx', '$(MSBuildProjectDirectory)'))&quot; /Profile:OpenGL" />
+  </Target>
+</Project>

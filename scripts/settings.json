@@ -1,0 +1,13 @@
+{
+  "display": {
+    "resolution":"1280x720","renderLines":720,"fillScreen":true,"fullscreen":false,
+    "vSync":false,"fpsLimit":60,"aspectRatio":"16:9","motionSmoothing":false,"showFps":"off"
+  },
+  "effects": {
+    "lights":false,"water":false,"reflections":false,"ambience":false,
+    "atmosphere":false,"softShadows":false,"mapNames":"off","zoomEffects":false
+  },
+  "audio":{"enabled":true,"music":false},
+  "controls":{"inBackground":false},
+  "system":{"skipIntro":true,"autosave":false,"language":"fr","bugLog":false}
+}

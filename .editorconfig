@@ -1,0 +1,23 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+end_of_line = lf
+indent_style = space
+indent_size = 4
+
+[*.cs]
+csharp_preserve_single_line_blocks = false
+csharp_preserve_single_line_statements = false
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_space_after_comma = true
+csharp_space_before_open_square_brackets = false
+csharp_space_around_binary_operators = before_and_after
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_indent_block_contents = true
+
+[*.{json,csproj,targets}]
+indent_size = 2
