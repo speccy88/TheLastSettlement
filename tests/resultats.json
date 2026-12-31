@@ -1,6 +1,6 @@
 {
-  "package": "TheLastSettlement-1.0.0.tfmod",
-  "sha256": "2ae3c06cfaecf1785b8caf4d5d3f66518256b68f60d6788b4fa73e9b9efa0296",
+  "package": "TheLastSettlement-1.1.0.tfmod",
+  "sha256": "ffc69d24e7b4d872a53347943cf77ca5108515815f48a22f1cbef726f514ca7f",
   "checks": {
     "cinq": true,
     "campagne": true,
@@ -32,8 +32,122 @@
     "cadence": true
   },
   "commandes": "Entrées automatisées de Triforge",
-  "triforge": "1.10.1",
-  "api": "14.33",
+  "confort": {
+    "langue": true,
+    "retour": true,
+    "annuler": true,
+    "poste": true,
+    "rive": true,
+    "defaite2": true,
+    "reessai2": true,
+    "manette": true,
+    "souris": true
+  },
+  "plans": {
+    "plan-tour": {
+      "ordres": 7,
+      "ouvragesTerminés": 7,
+      "cartesConformes": [
+        "fr",
+        "en"
+      ]
+    },
+    "plan-maison": {
+      "ordres": 2,
+      "ouvragesTerminés": 2,
+      "cartesConformes": [
+        "fr",
+        "en"
+      ]
+    },
+    "plan-libre": {
+      "ordres": 0,
+      "ouvragesTerminés": 0
+    },
+    "plan-clic": {
+      "ordres": 2,
+      "ouvragesTerminés": 0
+    }
+  },
+  "raccourcisPlans": {
+    "clavier": true,
+    "manette": true
+  },
+  "migration": {
+    "sha256Original": "2ae3c06cfaecf1785b8caf4d5d3f66518256b68f60d6788b4fa73e9b9efa0296",
+    "milieu": {
+      "jourAvant": 5,
+      "jourAprès": 5,
+      "étatReprisIdentique": true,
+      "ancienneSauvegardeIntacte": true
+    },
+    "cinq": {
+      "jourAvant": 5,
+      "jourAprès": 6,
+      "étatReprisIdentique": true,
+      "ancienneSauvegardeIntacte": true
+    },
+    "campagne": {
+      "jourAvant": 30,
+      "jourAprès": 30,
+      "étatReprisIdentique": true,
+      "ancienneSauvegardeIntacte": true
+    }
+  },
+  "duel": {
+    "expose": {
+      "vie": 90,
+      "riposteMortelle": false
+    },
+    "garde": {
+      "vie": 98,
+      "riposteMortelle": false
+    },
+    "parade": {
+      "vie": 100,
+      "riposteMortelle": true
+    }
+  },
+  "audio": {
+    "boucles": {
+      "riviere": [
+        "bosquet",
+        "braises",
+        "rive",
+        "saule"
+      ],
+      "galerie": [
+        "bosquet",
+        "braises",
+        "grotte",
+        "rive",
+        "saule"
+      ],
+      "assaut1": [
+        "braises",
+        "remparts",
+        "veille"
+      ],
+      "assaut5": [
+        "braises",
+        "siege",
+        "veille"
+      ]
+    },
+    "actionsEtAlertes": [
+      [
+        0,
+        1
+      ],
+      [
+        2,
+        1
+      ]
+    ]
+  },
+  "triforge": "1.11.0",
+  "api": "14.41",
+  "apiDuPaquet": "14.41",
   "motifs": 132,
   "substitutions": 0,
   "collisions": {
@@ -69,14 +183,14 @@
     "habitation": {
       "dernierJour": 5,
       "victoire": "Five",
-      "pas": 34932,
-      "secondesSimulation": 1164.4,
+      "pas": 34944,
+      "secondesSimulation": 1164.8,
       "foyerAprèsChaqueSiège": [
         300,
         300,
         300,
         300,
-        291
+        300
       ],
       "éliminations": 33,
       "convois": 0,
@@ -90,8 +204,8 @@
     "campagne": {
       "dernierJour": 30,
       "victoire": "Won",
-      "pas": 216800,
-      "secondesSimulation": 7226.667,
+      "pas": 216365,
+      "secondesSimulation": 7212.167,
       "foyerAprèsChaqueSiège": [
         300,
         300,
@@ -106,23 +220,23 @@
         300,
         300,
         300,
-        268,
-        177,
+        272,
+        124,
         300,
-        300,
+        282,
         300,
         292,
-        153,
+        106,
         292,
         300,
         300,
-        229,
-        244,
+        238,
+        227,
         212,
         290,
-        300,
-        69,
-        195
+        292,
+        107,
+        248
       ],
       "éliminations": 298,
       "convois": 0,
@@ -136,8 +250,8 @@
     "artisanat": {
       "dernierJour": 30,
       "victoire": "Won",
-      "pas": 214692,
-      "secondesSimulation": 7156.4,
+      "pas": 214799,
+      "secondesSimulation": 7159.967,
       "foyerAprèsChaqueSiège": [
         300,
         300,
@@ -153,22 +267,22 @@
         300,
         273,
         300,
-        227,
+        167,
         236,
-        300,
+        282,
         300,
         300,
         228,
         201,
         300,
         300,
-        290,
-        202,
         300,
-        290,
+        184,
+        228,
         300,
-        291,
-        176
+        300,
+        266,
+        220
       ],
       "éliminations": 300,
       "convois": 23,
@@ -178,106 +292,145 @@
       "planBastion": true,
       "sourceFermée": true,
       "sceaux": 3
+    },
+    "guide-tour": {
+      "dernierJour": 5,
+      "victoire": "Five",
+      "pas": 35663,
+      "secondesSimulation": 1188.767,
+      "foyerAprèsChaqueSiège": [
+        300,
+        300,
+        282,
+        300,
+        222
+      ],
+      "éliminations": 33,
+      "convois": 0,
+      "bonusMoulin": 0,
+      "épéeTrempée": false,
+      "outilsAffûtés": false,
+      "planBastion": false,
+      "sourceFermée": false,
+      "sceaux": 0
+    },
+    "guide-maison": {
+      "dernierJour": 5,
+      "victoire": "Five",
+      "pas": 34918,
+      "secondesSimulation": 1163.933,
+      "foyerAprèsChaqueSiège": [
+        300,
+        300,
+        300,
+        300,
+        291
+      ],
+      "éliminations": 33,
+      "convois": 0,
+      "bonusMoulin": 0,
+      "épéeTrempée": false,
+      "outilsAffûtés": false,
+      "planBastion": false,
+      "sourceFermée": false,
+      "sceaux": 0
     }
+  },
+  "campagneBilingue": {
+    "jours": 30,
+    "étatHorsTexteIdentique": true
   },
   "cadence": {
     "jour": {
       "séries": 4,
-      "secondes": 20.016,
+      "secondes": 20.012,
       "dessins": 1200,
-      "dessinsParSeconde": 59.95,
-      "calculMoyenMs": 0.019,
-      "dessinMoyenMs": 1.914
+      "dessinsParSeconde": 59.96,
+      "calculMoyenMs": 0.014,
+      "dessinMoyenMs": 1.956
     },
     "nuit": {
       "séries": 4,
-      "secondes": 20.011,
-      "dessins": 664,
-      "dessinsParSeconde": 33.18,
-      "calculMoyenMs": 0.029,
-      "dessinMoyenMs": 2.183
+      "secondes": 20.002,
+      "dessins": 1200,
+      "dessinsParSeconde": 59.99,
+      "calculMoyenMs": 0.015,
+      "dessinMoyenMs": 2.145
     }
   },
   "secondeMesure": {
     "jour": {
       "séries": 4,
-      "secondes": 20.021,
-      "dessins": 1199,
-      "dessinsParSeconde": 59.89,
-      "calculMoyenMs": 0.019,
-      "dessinMoyenMs": 1.883
+      "secondes": 20.014,
+      "dessins": 1200,
+      "dessinsParSeconde": 59.96,
+      "calculMoyenMs": 0.016,
+      "dessinMoyenMs": 2.067
     },
     "nuit": {
       "séries": 4,
-      "secondes": 20.002,
-      "dessins": 1199,
-      "dessinsParSeconde": 59.94,
-      "calculMoyenMs": 0.021,
-      "dessinMoyenMs": 2.119
+      "secondes": 20.001,
+      "dessins": 1200,
+      "dessinsParSeconde": 60.0,
+      "calculMoyenMs": 0.016,
+      "dessinMoyenMs": 2.854
     }
   },
   "tempsRéel": {
     "secondesParProcessus": [
-      878.014,
-      341.481
+      1216.257
     ],
-    "secondesCumulées": 1219.495,
+    "secondesCumulées": 1216.257,
     "renduParProcessus": [
       {
-        "séries": 174,
-        "secondes": 870.984,
-        "dessins": 30240,
-        "dessinsParSeconde": 34.72,
-        "calculMoyenMs": 0.02,
-        "dessinMoyenMs": 2.624
-      },
-      {
-        "séries": 67,
-        "secondes": 335.322,
-        "dessins": 20040,
-        "dessinsParSeconde": 59.76,
-        "calculMoyenMs": 0.017,
-        "dessinMoyenMs": 1.71
+        "séries": 242,
+        "secondes": 1210.72,
+        "dessins": 72488,
+        "dessinsParSeconde": 59.87,
+        "calculMoyenMs": 0.014,
+        "dessinMoyenMs": 1.934
       }
     ],
-    "sériesSous35": 154,
-    "sériesAuMoins58": 81,
+    "sériesSous35": 0,
+    "sériesAuMoins58": 241,
     "étatFinalIdentique": true,
     "son": false,
     "résolution": "1280x720",
     "mêmeBilanQueCinq": true,
     "complet": {
-      "séries": 241,
-      "secondes": 1206.306,
-      "dessins": 50280,
-      "dessinsParSeconde": 41.68,
-      "calculMoyenMs": 0.019,
-      "dessinMoyenMs": 2.26
+      "séries": 242,
+      "secondes": 1210.72,
+      "dessins": 72488,
+      "dessinsParSeconde": 59.87,
+      "calculMoyenMs": 0.014,
+      "dessinMoyenMs": 1.934
     },
     "Day": {
-      "séries": 149,
-      "secondes": 745.742,
-      "dessins": 30639,
-      "dessinsParSeconde": 41.09,
-      "calculMoyenMs": 0.018,
-      "dessinMoyenMs": 2.13
+      "séries": 150,
+      "secondes": 750.401,
+      "dessins": 44943,
+      "dessinsParSeconde": 59.89,
+      "calculMoyenMs": 0.013,
+      "dessinMoyenMs": 1.792
     },
     "Dusk": {
       "séries": 30,
-      "secondes": 149.991,
-      "dessins": 6481,
-      "dessinsParSeconde": 43.21,
-      "calculMoyenMs": 0.016,
-      "dessinMoyenMs": 2.338
+      "secondes": 149.993,
+      "dessins": 8996,
+      "dessinsParSeconde": 59.98,
+      "calculMoyenMs": 0.013,
+      "dessinMoyenMs": 2.024
     },
     "Night": {
       "séries": 62,
-      "secondes": 310.573,
-      "dessins": 13160,
-      "dessinsParSeconde": 42.37,
-      "calculMoyenMs": 0.021,
-      "dessinMoyenMs": 2.523
-    }
+      "secondes": 310.326,
+      "dessins": 18549,
+      "dessinsParSeconde": 59.77,
+      "calculMoyenMs": 0.017,
+      "dessinMoyenMs": 2.233
+    },
+    "écrituresIdentiques": 128,
+    "pasDeRepriseJour4": 25712
   },
   "affichage": {
     "A": {
@@ -290,9 +443,9 @@
         1280,
         720
       ],
-      "dessins": 1194,
-      "secondes": 20.029,
-      "dessinsParSeconde": 59.61
+      "dessins": 1196,
+      "secondes": 20.026,
+      "dessinsParSeconde": 59.72
     },
     "B": {
       "consigne": {
@@ -304,9 +457,9 @@
         1280,
         720
       ],
-      "dessins": 2384,
-      "secondes": 20.02,
-      "dessinsParSeconde": 119.08
+      "dessins": 2391,
+      "secondes": 20.035,
+      "dessinsParSeconde": 119.34
     },
     "C": {
       "consigne": {
@@ -318,9 +471,9 @@
         800,
         450
       ],
-      "dessins": 1196,
+      "dessins": 1198,
       "secondes": 20.003,
-      "dessinsParSeconde": 59.79
+      "dessinsParSeconde": 59.89
     },
     "D": {
       "consigne": {
@@ -332,9 +485,76 @@
         1280,
         720
       ],
-      "dessins": 1196,
-      "secondes": 20.022,
+      "dessins": 1195,
+      "secondes": 20.008,
       "dessinsParSeconde": 59.73
     }
+  },
+  "autreMoteur": {
+    "triforge": "1.13.0",
+    "api": "14.42",
+    "scénarios": 28,
+    "contrôlesIdentiques": [
+      "sha256",
+      "checks",
+      "parties",
+      "confort",
+      "plans",
+      "raccourcisPlans",
+      "migration",
+      "audio",
+      "duel",
+      "collisions",
+      "campagneBilingue",
+      "motifs",
+      "substitutions"
+    ],
+    "sauvegardesIdentiques": [
+      "cinq",
+      "habitation",
+      "campagne",
+      "artisanat",
+      "guide-tour",
+      "guide-maison",
+      "campaign-en"
+    ],
+    "cadence": {
+      "jour": {
+        "séries": 4,
+        "secondes": 20.007,
+        "dessins": 1190,
+        "dessinsParSeconde": 59.48,
+        "calculMoyenMs": 0.023,
+        "dessinMoyenMs": 2.945
+      },
+      "nuit": {
+        "séries": 4,
+        "secondes": 20.003,
+        "dessins": 1199,
+        "dessinsParSeconde": 59.94,
+        "calculMoyenMs": 0.026,
+        "dessinMoyenMs": 2.898
+      }
+    }
+  },
+  "depuisLeTitre": {
+    "triforge": "1.13.0",
+    "secondes": 1248.971,
+    "son": true,
+    "langueAuTitre": "fr",
+    "langueChoisie": "en",
+    "pressionsDansLeVal": 32,
+    "jourAprèsLaVictoire": 6,
+    "éliminations": 33,
+    "foyerAprèsChaqueSiège": [
+      300,
+      290,
+      300,
+      280,
+      148
+    ],
+    "écritures": 128,
+    "écrituresIdentiquesEnRelecture": true,
+    "étatFinalIdentique": true
   }
 }

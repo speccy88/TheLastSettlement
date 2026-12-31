@@ -2,74 +2,72 @@
 
 # The Last Settlement
 
-[**Télécharger le mod 1.0.0**](https://github.com/speccy88/TheLastSettlement/releases/download/v1.0.0/TheLastSettlement-1.0.0.tfmod) · [Toutes les versions](https://github.com/speccy88/TheLastSettlement/releases) · [English quick start](README.en.md)
+[**Télécharger le mod 1.1.0**](https://github.com/speccy88/TheLastSettlement/releases/download/v1.1.0/TheLastSettlement-1.1.0.tfmod) · [Archive Mac](https://github.com/speccy88/TheLastSettlement/releases/download/v1.1.0/TheLastSettlement-1.1.0-complet.zip) · [Notes et empreintes](https://github.com/speccy88/TheLastSettlement/releases/tag/v1.1.0) · [English guide](README.en.md)
 
-**Garde la braise en vie pendant cinq nuits.** À l’aube, trois habitants t’attendent près d’une maison dont le toit a cédé. Les arbres que tu abats ne repoussent pas. Les murs que tu poses changent les trajets de tout le monde, y compris ceux des assaillants. Le village reste actif quand tu descends dans la mine.
+**Garde le feu du village en vie pendant cinq nuits.** Trois habitants, une maison endommagée et 150 secondes de jour pour préparer la défense. Tes quatre dernières pierres suffisent à bâtir une tour ou à réparer le pont. Iris et Jo t’attendent sur l’autre rive. Les pillards aussi.
 
-Jeu solo en français pour **Triforge 1.10.1**, API 14.33. Compte environ 20 minutes pour le premier défi. Le parcours chronométré avec la tour a duré 19 min 49 s dans la vallée, plus les écrans de bilan et les chargements. Après la cinquième nuit, tu peux rejouer ou poursuivre la même colonie jusqu’au jour 30. Les deux victoires ont été obtenues dans Triforge avec des entrées automatisées. Le [carnet des essais](TESTS.md) décrit les conditions et les limites des mesures.
+Le premier défi dure environ 20 minutes. À la cinquième aube, choisis **Poursuivre** pour garder tes habitants, tes constructions et tes réserves jusqu’au jour 30. Le village vit et subit les assauts pendant tes expéditions dans la mine.
 
-## Choisir son téléchargement
+Jeu solo en français et en anglais pour **Triforge**. Il te faut **ta propre copie originale d’*A Link to the Past***. Le même paquet a permis de terminer la campagne avec Triforge 1.11.0 et [1.13.0](https://github.com/Lejiww/Triforge/releases/tag/v1.13.0) sur un Mac M2 avec la version américaine du jeu. Le [carnet des essais](TESTS.md) décrit les parcours automatisés et les limites des mesures.
 
-Il te faut **Triforge et ta propre copie originale d’*A Link to the Past***. La version américaine du jeu a servi aux essais. Les ressources du jeu de base restent sur ton ordinateur.
+## Installer et choisir sa langue
 
-| Pour… | Fichier à choisir sur la [page de la version 1.0.0](https://github.com/speccy88/TheLastSettlement/releases/tag/v1.0.0) |
-|---|---|
-| Jouer depuis le lanceur | `TheLastSettlement-1.0.0.tfmod` · [Installation du paquet](#installation-avec-le-paquet-seul) |
-| Utiliser le raccourci Mac | `TheLastSettlement-1.0.0-complet.zip` · Décompresse toute l’archive avant d’ouvrir `Jouer.command`. |
-| Étudier ou compiler le jeu | `TheLastSettlement-1.0.0-sources.zip` ou un clone du dépôt · Le paquet compilé est à télécharger séparément. |
+1. [Télécharge Triforge](https://lejiww.github.io/triforge/) et importe ta copie du jeu dans le lanceur. Crée un **profil dédié** lié à cette copie, sans autre mod de campagne. Le paquet fonctionne seul.
+2. Dépose [TheLastSettlement-1.1.0.tfmod](https://github.com/speccy88/TheLastSettlement/releases/download/v1.1.0/TheLastSettlement-1.1.0.tfmod) sur le lanceur pour l’ajouter à la bibliothèque. Dans **Mes mods**, choisis **Installer** sur la ligne de **The Last Settlement**, puis sélectionne ton nouveau profil. Démarre ce profil. Le [guide de Triforge](https://lejiww.github.io/triforge/play/installing-mods.html) détaille les deux étapes.
+3. Sur l’écran titre, choisis **Français** ou **English** avec les flèches gauche et droite ou à la souris. Appuie sur **Entrée** ou **Start** pour ouvrir les trois emplacements. La langue peut aussi être changée en cours de partie dans le conseil du village.
 
-## Jouer sur Mac avec le raccourci
+**Sur Mac**, après l’import du jeu, tu peux aussi décompresser toute [l’archive complète](https://github.com/speccy88/TheLastSettlement/releases/download/v1.1.0/TheLastSettlement-1.1.0-complet.zip). Il te faut Triforge.app dans Applications et Python 3.9 ou plus récent. Les deux raccourcis utilisent les mêmes sauvegardes.
 
-- **Accès rapide** — Double-clique sur [Jouer.command](Jouer.command) dans le Finder. Le script ouvre la première colonie du profil **The Last Settlement**. Si elle est vide, il la crée. Ferme le jeu normalement pour enregistrer la dernière action.
-- **Choix de la colonie** — Dans le lanceur Triforge, sélectionne le profil **The Last Settlement**, lance le jeu, puis appuie sur **Entrée** ou **Start**. Choisis un des trois emplacements. Tu peux aussi exécuter `./Jouer.command --choisir`.
-- **Première prise en main** — Appuie sur **H**, ou ouvre **Start → Guide et commandes → Conseils du premier soir**. La partie reste en pause pendant la lecture.
+- **Jouer.command** ouvre le premier emplacement dans la langue du profil. Si ce raccourci crée le profil, il démarre en français. Lance `./Jouer.command --choisir` pour choisir ta colonie depuis l’écran titre.
+- **Play.command** ouvre le titre en anglais et initialise les nouveaux profils en anglais. Tu peux choisir l’un des trois emplacements ou changer de langue avant de jouer.
+- `./Jouer.command --installer` prépare le profil **The Last Settlement 1.1** sans démarrer le jeu. Le réglage de départ est une fenêtre 1 280 × 720 limitée à 60 images par seconde.
 
-Le raccourci emploie Python 3.9 ou plus récent et Triforge installés sur le Mac. Les fichiers du lanceur se trouvent dans `~/Library/Application Support/Triforge/Profiles/the-last-settlement/`. Le script crée uniquement ce profil. S’il trouve un dossier homonyme qu’il ne reconnaît pas, il s’arrête sans écrire dedans. Un emplacement d’une autre aventure est signalé comme protégé.
-
-## Installation avec le paquet seul
-
-1. Importe ta propre copie originale d’*A Link to the Past* dans le lanceur Triforge. La version américaine est celle vérifiée sur Mac.
-2. Crée un **profil dédié** lié à cette copie, sans autre mod de campagne. Living World n’est pas requis.
-3. Place `TheLastSettlement-1.0.0.tfmod` dans le dossier `Mods` de ce profil ou installe-le avec le lanceur. Laisse le paquet intact.
-4. Lance le profil et choisis une colonie. Sur le MacBook Air M2, le réglage vérifié est une fenêtre 1 280 × 720, limite à 60 images/s, synchronisation verticale et lissage désactivés. La vue 1 280 × 800 est également prise en charge.
-
-Le paquet fournit le code, les données de règles, les recettes d’assemblage, huit sons originaux, une icône et une bannière. Les graphismes du monde sont composés en mémoire à partir des ressources mises à disposition par le profil. La ROM, les planches de graphismes, les musiques du jeu de base et les sauvegardes restent hors du paquet. Si l’avertissement « motifs de substitution » s’affiche, vérifie la copie d’origine et la version de Triforge.
+Le paquet contient le code du mod, les règles, les recettes d’assemblage, ses sons et deux illustrations. Triforge fournit les graphismes de ta copie du jeu en mémoire. La ROM, les ressources d’origine, les sauvegardes et le moteur restent sur ta machine.
 
 ## Commandes
 
-Les boutons ci-dessous suivent le profil Xbox par défaut de Triforge. Sur l’écran, un couple comme **X / B** désigne la touche clavier X et le bouton B de la manette. Avec une autre configuration, fie-toi aux indications fournies par Triforge.
+Les indications s’adaptent à la dernière commande utilisée. Voici les boutons physiques du profil Xbox par défaut. **H** ou **Menu → Guide et commandes** donne accès aux conseils du premier soir sans faire avancer la partie.
 
-| Action | Manette | Clavier | Souris |
+| Action | Clavier | Manette | Souris |
 |---|---|---|---|
-| Marcher | Stick gauche ou croix | Flèches | Maintenir le clic gauche vers la destination |
-| Agir ou confirmer | B | X | Clic sur une cible proche ou sur un choix |
-| Changer de cible à proximité | Clic du stick droit, R3 | T | Molette |
-| Frapper, maintenir pour enchaîner | A | Z | Clic droit maintenu |
-| Garder le bouclier levé | LT ou X | A | Bouton central maintenu |
-| Ouvrir ou fermer la roue | RT ou RB | C ou V | Bouton **Bâtir** |
-| Choisir un plan, déplacer son empreinte | Stick puis croix | Flèches ou 1 à 6 | Clic dans la roue puis pointage |
-| Tracer une enceinte | Maintenir B en déplaçant la croix | Maintenir X et une flèche | Glisser avec le clic gauche |
-| Revenir, annuler la sélection | A | Z | Clic droit |
-| Ouvrir le sac | Y ou Back | I ou S | Compteurs de ressources |
-| Ouvrir le conseil | Start | Entrée | Bouton **Menu** |
-| Suspendre le temps pour bâtir | Start → Planifier à l’arrêt | Espace | Menu → Planifier à l’arrêt |
-| Reprendre après planification | Start | Espace | Fermer la roue puis Menu → Retour au val |
-| Voir la carte | Start → Carte des expéditions | G | Menu → Carte des expéditions |
-| Rappeler les ouvriers, défendre ou reprendre | Roue, diagonale haut-gauche | R | Panneau de l’heure ou **Cloche** |
-| Faire venir le crépuscule | Cloche → Faire venir le crépuscule | N puis X | Confirmer dans la cloche |
-| Sauvegarder | Start → Sauvegarder | K | Menu → Sauvegarder |
-| Ateliers de campagne | X dans la roue ou Start → Ateliers et fortifications | A dans la roue | Bouton des ateliers |
+| Marcher | Flèches | Stick gauche ou croix | Maintenir le clic gauche vers la destination |
+| Agir ou confirmer | X | B | Cliquer sur la cible proche, l’indication ou le choix |
+| Changer de cible | T | Maintenir X et appuyer sur RB | Molette |
+| Frapper ou revenir | Z | A | Clic droit |
+| Lever le bouclier | A | X ou LT | Bouton central |
+| Ouvrir ou fermer la roue | C ou V | RB ou RT | Bâtir |
+| Plans du premier soir | H dans la roue | Y dans la roue | Plans du premier soir |
+| Choisir un plan | Flèches puis X, ou 1 à 6 | Stick puis B | Cliquer sur une icône |
+| Tracer une enceinte | Maintenir X et une flèche | Maintenir B et une direction | Glisser avec le clic gauche |
+| Annuler le dernier chantier pendant la pose | U | X | Annuler |
+| Suspendre le temps ou reprendre | Espace | Back / View | Pause ou Reprendre |
+| Carte et itinéraire | G | LB | Carte |
+| Sac et carnet de route | I ou S | Y | Compteurs de ressources |
+| Habitants | J | Roue, à gauche | Compteur des habitants |
+| Cloche et rapport des éclaireurs | R | Roue, en haut à gauche | Horloge ou Cloche |
+| Passer au crépuscule | N puis X | Cloche → Faire venir le crépuscule | Confirmer dans la cloche |
+| Conseil du village | Entrée | Start | Menu |
+| Sauvegarder | K | Conseil → Sauvegarder | Menu → Sauvegarder |
+| Ateliers de campagne | A dans la roue | X dans la roue | Ateliers |
 
-La roue ralentit la simulation à un cinquième de sa vitesse. Le conseil, les fiches et le sac la suspendent. Le saut au crépuscule ne fabrique aucune ressource. Dans **Réglage des sons**, ajuste séparément les actions et les alertes de 0 à 3.
+La roue et la pose des plans ralentissent le temps à un cinquième de sa vitesse. La carte, le conseil, les fiches et le sac le suspendent. Le saut au crépuscule fait perdre le temps de travail restant. Dans **Options**, règle séparément la musique, les sons du val, les actions et les alertes. Tu peux aussi désactiver les conseils et réduire les effets de mouvement et de lumière.
 
 ## Premier jour
+
+![Au départ près du feu, place une tour à l’est avec six palissades au sud, ou une maison et une porte.](Guides/premier-soir.svg)
+
+**Essaie un plan sur le terrain.** Près du feu, ouvre la roue avec **C** et choisis **Plans du premier soir** avec **H**, le bouton du haut ou **Y** sur une manette Xbox. Tu peux examiner les deux propositions en pause. Confirme chaque chantier séparément. Si un habitant occupe le terrain, **Laisser passer** relance le temps pour deux secondes au maximum. Tu peux annuler un chantier inachevé, quitter en cours de route ou construire librement.
 
 Tu disposes de **12 bois, 4 pierres et 8 vivres**. La bûche portée par Rémi est déjà affectée au foyer. Le feu possède 300 points de structure. S’il s’éteint, la partie est perdue, même lorsque tu es dans la mine.
 
 1. **Récolte.** Place-toi près d’un pin. Quand les coins dorés l’encadrent, appuie sur X au clavier et attends la fin du travail. Marcher, frapper ou agir de nouveau interrompt le geste. Porte les trois bûches à l’auvent à gauche du feu. Le dépôt augmente le stock une seule fois. Si la réserve tombe, livre au foyer jusqu’à sa reconstruction.
 2. **Construis.** Ouvre la roue et place l’emprise près du personnage. Le contour indique si l’emplacement convient, le seuil est doré. Un motif de refus apparaît si un accès est condamné. Rémi rejoint les travaux. Sur place, tu peux l’aider ou récupérer les matériaux non consommés en annulant.
-3. **Choisis qui défend.** Dans **Roue → Habitants**, assigne un métier à chacun. Un archer doit rejoindre la tour avant le premier tir. Le soir, **Cloche → Défendre les postes** mobilise le reste du village. Un résident mange une ration au crépuscule. La faim ralentit les travaux et les gardes.
-4. **Tiens le sud.** Les directions des attaques sont annoncées au crépuscule. La nuit se termine après le dernier ennemi. Une charge est signalée par un trait et un cadre au sol. Esquive, puis frappe pendant l’étourdissement. Si tu tombes, un voisin peut te secourir. Sinon, ta charge reste sur place et tu repars du foyer après un délai.
+3. **Choisis qui défend.** Dans **Roue → Habitants**, assigne un métier à chacun. Devant une tour vide et terminée, appuie sur X au clavier, choisis **Affecter un garde à cette tour** et sélectionne Silas. Il doit rejoindre son poste avant le premier tir. Le soir, **Cloche → Défendre les postes** mobilise le reste du village. Un résident mange une ration au crépuscule. La faim ralentit les travaux et les gardes.
+4. **Tiens le sud.** Les directions des attaques sont annoncées au crépuscule. La nuit se termine après le dernier ennemi. Maintiens Z pour enchaîner les coups. Face à un adversaire au corps à corps, lève le bouclier juste avant l’impact pour l’étourdir. Sors du couloir rouge quand le chef charge, puis riposte. Les flèches en bord d’écran indiquent les ennemis hors du champ de vision. Si tu tombes, un voisin peut te secourir. Sinon, ta charge reste sur place et tu repars du foyer après un délai.
+
+**Après une défaite**, choisis **Réessayer le jour** puis confirme pour repartir de l’aube en conservant les journées précédentes. En cas de victoire, le bilan annonce le prochain siège. Profite du matin pour réparer les brèches.
+
+Les chiffres **dorés** indiquent les dégâts infligés aux pillards. Les chiffres **rouges** montrent les dégâts subis par ton personnage, les habitants ou les bâtiments. Les soins apparaissent en vert. Les effets réduits masquent ces chiffres.
 
 | Raccourci | Plan | Bois | Pierre | Travail d’un bâtisseur nourri |
 |---|---|---:|---:|---:|
@@ -84,6 +82,8 @@ Tu disposes de **12 bois, 4 pierres et 8 vivres**. La bûche portée par Rémi e
 
 ## Explorer le val
 
+Choisis une expédition dans le **carnet de route** ou ouvre la **carte** avec G et marque l’une des huit destinations. Les points verts mènent au fanion. Si le passage est coupé, l’itinéraire s’arrête à la berge. Avec les conseils activés, les livraisons, les escortes et le retour au feu à la tombée de la nuit ont temporairement priorité sur ton repère.
+
 - **Nord** — La carrière cache une galerie et un caveau gardé. Contourne le bloc central, descends, puis ouvre le coffre après le combat. Le maillet double les réparations. Le pic ouvre le coffre scellé près de la maison. Actionne le levier à droite du caveau, puis utilise-le de nouveau pour revenir près du camp.
 - **Ouest** — L’abri des Pins est au nord-ouest. La hache d’acier divise par deux le temps de coupe manuelle.
 - **Sud** — Les semences du chariot améliorent les récoltes de ferme. Le cueilleur s’occupe d’une ferme disponible. Sans ferme, il cherche des baies.
@@ -91,7 +91,9 @@ Tu disposes de **12 bois, 4 pierres et 8 vivres**. La bûche portée par Rémi e
 
 Avant de relever le tablier, vérifie le nombre de personnes isolées. Le treuil attend que le pont soit libre. Les créatures terrestres font un détour, les volantes traversent. Les ouvriers isolés attendent sur leur rive. Rouvre la route et sonne la cloche pour les faire revenir.
 
-## De la cinquième nuit au jour 30
+<details>
+<summary>De la cinquième nuit au jour 30</summary>
+
 
 Après la victoire courte, **Poursuivre** garde la carte, les dégâts, les stocks et les métiers. **Rejouer** propose la vallée initiale ou une autre graine. Une confirmation précède le remplacement de la colonie. Utilise un deuxième emplacement si tu veux garder ta première victoire intacte.
 
@@ -103,9 +105,17 @@ Après la victoire courte, **Poursuivre** garde la carte, les dégâts, les stoc
 | Jour 20 | Construis remparts et bastion. La baliste du bastion couvre le front sans occuper de garde. |
 | Jour 30 | À la trappe au nord du camp, décide qui t’accompagne et qui reste. Neutralise la garde, ferme les trois sceaux et préserve le foyer jusqu’à la fin du siège. |
 
-## Sauvegardes et développement
+</details>
 
-Le jeu sauvegarde les données de la colonie toutes les dix secondes de simulation, à l’aube, à la reprise, sur demande et en quittant normalement. Le fichier versionné est conservé par Triforge dans le profil, sous `saves/mods/TheLastSettlement/fileN.json`. Pour sauvegarder une partie en dehors du jeu, copie le dossier `saves` complet une fois Triforge fermé. Les états rapides de Triforge sont aussi pris en charge.
+## Sauvegardes et mise à jour
+
+Le jeu sauvegarde ta colonie toutes les dix secondes de simulation, à l’aube, sur demande et en quittant normalement. **Sauvegarder et quitter vers le titre** te permet de changer d’emplacement. Les données du mod sont dans `saves/mods/TheLastSettlement/fileN.json`. Ferme Triforge et copie le dossier `saves` entier pour faire une sauvegarde externe.
+
+Les raccourcis Mac utilisent `~/Library/Application Support/Triforge/Profiles/the-last-settlement-1-1/`. À la première installation, ils copient les emplacements ordinaires reconnus dans l’ancien profil `the-last-settlement`. Le profil 1.0 reste intact, avec ses états rapides. Pour commencer avec un profil vide, utilise `./Jouer.command --fresh` au tout premier lancement. Pour une installation manuelle, conserve une copie du profil avant la mise à jour. La [version 1.0.0](https://github.com/speccy88/TheLastSettlement/releases/tag/v1.0.0) reste disponible. Dans les anciennes parties qui ont dépassé le premier jour, le nouveau point de reprise devient disponible à l’aube suivante.
+
+## Développement
+
+[L’archive source](https://github.com/speccy88/TheLastSettlement/releases/download/v1.1.0/TheLastSettlement-1.1.0-sources.zip) rassemble les fichiers nécessaires à la compilation.
 
 | Fichier | Rôle |
 |---|---|
@@ -129,4 +139,4 @@ python3 scripts/controler.py
 
 Le fichier prêt à installer se trouve dans `dist/`. Après publication, le modèle garde aussi une copie dans `.triforge/Packages/`.
 
-Le dossier privé `.triforge/` est créé pour le développement. Il ne fait partie ni de l’archive source ni du paquet. L’exécution de `scripts/identite.sh` régénère les deux illustrations de présentation à partir de [Frontispice.cs](Source/Rendu/Frontispice.cs). Le script [sons.py](scripts/sons.py) génère les effets sonores locaux.
+Le dossier privé `.triforge/` est créé pour le développement. Il ne fait partie ni de l’archive source ni du paquet. L’exécution de `scripts/identite.sh` régénère les deux illustrations de présentation à partir de [Frontispice.cs](Source/Rendu/Frontispice.cs). Le script [sons.py](scripts/sons.py) génère les 14 effets sonores courts. Les trois morceaux originaux et les cinq ambiances ont été créés avec OpenAI Sound puis mixés pour le jeu. Ils sont inclus au format Ogg Vorbis.
