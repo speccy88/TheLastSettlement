@@ -227,7 +227,6 @@ public sealed partial class Paysage
             return;
         }
         bool broken = b.Hp < v.Max(b) * 3 / 4;
-        bool behind = k != Kind.Wall && v.H.Y - Oy < y && v.H.Y - Oy >= y - 58 && Math.Abs(v.H.X - Ox - x) < cfg.Width * 8 + 13;
         if (k != Kind.Bridge)
             P.Disc(x, y - 3, cfg.Width * 8 + 3, 6, Shadow, 90);
         if (k == Kind.Wall)
@@ -236,7 +235,7 @@ public sealed partial class Paysage
                 if (v.Sites[b.Tile + i * 64] is { Kind: Kind.Wall or Kind.Gate, Live: true })
                     Motifs.Log(P, x - 3, y + (i < 0 ? -30 : -14), 6, 17);
         }
-        P.Draw(A[Motifs.Key(k, broken)], x - 56, y - 74, behind && k != Kind.Bridge ? 96 : 256);
+        P.Draw(A[Motifs.Key(k, broken)], x - 56, y - 74, reveal: sight);
         if (k >= Kind.Smithy)
             Workshop(v, b, x, y);
         if (k == Kind.Gate && b.Locked)
@@ -283,36 +282,38 @@ public sealed partial class Paysage
             }
         }
         if (k == Kind.Bridge)
-        {
-            // Onze madriers articulés autour de la culée ouest. Le paysage reste visible entre les deux rives.
-            double angle = v.S.Lift * 1.40 / Valley.LiftSteps;
-            int span = (int)Math.Round(64 * Math.Cos(angle)), lift = (int)Math.Round(38 * Math.Sin(angle));
-            int pivot = x - 32;
-            for (int i = 10; i >= 0; i--)
-            {
-                int u = pivot + i * span / 11, dy = y - 30 - i * lift / 11;
-                int w = Math.Max(3, (i + 1) * span / 11 - i * span / 11);
-                Motifs.Log(P, u, dy, w, 29);
-                P.Dot(u + 1, dy + 2, Cream);
-                P.Dot(u + 1, dy + 26, Cream);
-            }
-            for (int i = 0; i < 2; i++)
-            {
-                int j = y - i * 30;
-                P.Line(pivot, j - 17, pivot + span - 2, j - 3 - lift, Ink);
-                for (int d = 0; d < 12; d++)
-                    P.Dot(pivot + (span - 2) * d / 12, j - 17 + (14 - lift) * d / 12, C(0xb5b0a4));
-                Motifs.Log(P, pivot - 1, j - 17, 5, 18);
-            }
-            int ax = pivot + 1, ay = y - 18;
-            P.Disc(ax, ay, 6, 6, Ink);
-            P.Disc(ax, ay, 4, 4, Motifs.Honey);
-            int tx = ax + (int)(Math.Cos(angle * 7) * 7), ty = ay + (int)(Math.Sin(angle * 7) * 7);
-            P.Line(ax, ay, tx, ty, Cream);
-            P.Disc(tx, ty, 1, 1, Ink);
-        }
+            DrawDeck(P, x, y, v.S.Lift);
         if (b.Hp < v.Max(b) && (v.Phase == Phase.Night || broken))
             Bar(x, y + 2, Math.Min(cfg.Width * 16, 32), b.Hp, v.Max(b), C(0xff8750));
+    }
+    public static void DrawDeck(Toile P, int x, int y, int liftSteps)
+    {
+        // Onze madriers articulés autour de la culée ouest. Le paysage reste visible entre les deux rives.
+        double angle = liftSteps * 1.40 / Valley.LiftSteps;
+        int span = (int)Math.Round(64 * Math.Cos(angle)), lift = (int)Math.Round(38 * Math.Sin(angle));
+        int pivot = x - 32;
+        for (int i = 10; i >= 0; i--)
+        {
+            int u = pivot + i * span / 11, dy = y - 30 - i * lift / 11;
+            int w = Math.Max(3, (i + 1) * span / 11 - i * span / 11);
+            Motifs.Log(P, u, dy, w, 29);
+            P.Dot(u + 1, dy + 2, Cream);
+            P.Dot(u + 1, dy + 26, Cream);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            int j = y - i * 30;
+            P.Line(pivot, j - 17, pivot + span - 2, j - 3 - lift, Ink);
+            for (int d = 0; d < 12; d++)
+                P.Dot(pivot + (span - 2) * d / 12, j - 17 + (14 - lift) * d / 12, C(0xb5b0a4));
+            Motifs.Log(P, pivot - 1, j - 17, 5, 18);
+        }
+        int ax = pivot + 1, ay = y - 18;
+        P.Disc(ax, ay, 6, 6, Ink);
+        P.Disc(ax, ay, 4, 4, Motifs.Honey);
+        int tx = ax + (int)(Math.Cos(angle * 7) * 7), ty = ay + (int)(Math.Sin(angle * 7) * 7);
+        P.Line(ax, ay, tx, ty, Cream);
+        P.Disc(tx, ty, 1, 1, Ink);
     }
     void Bar(int x, int y, int width, int value, int max, uint tint)
     {

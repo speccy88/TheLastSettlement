@@ -64,7 +64,7 @@ public sealed partial class Valley
             if (help != null && H.Down <= 6 * Hz)
             {
                 H.Down = 0;
-                Say($"{help.Name} vous a relevé");
+                Say(L($"{help.Name} vous a relevé", $"{help.Name} helped you up"));
             }
             else if (--H.Down == 0)
             {
@@ -75,25 +75,41 @@ public sealed partial class Valley
                 }
                 Drop(H);
                 H.MoveTo(Landing(Fire + 64));
-                Say("Retour au foyer • charge laissée sur place");
+                Say(L("Retour au foyer • charge laissée sur place", "Back at the fire • You dropped your load"));
             }
             if (H.Down == 0)
             {
                 H.Hp = MaxLife / 2;
+                Pulse(Effect.Heal, H, H.Hp);
                 H.Flash = 2 * Hz;
             }
             return;
         }
         if (Phase == Phase.Day && S.Tick % 60 == 0)
             H.Hp = Math.Min(MaxLife, H.Hp + 1);
+        if (H.ParryRest > 0)
+            H.ParryRest--;
+        if (H.ParryWindow > 0)
+            H.ParryWindow--;
+        if (input.Shield && !H.Shield && H.Swing == 0 && H.ParryRest == 0)
+        {
+            H.ParryWindow = 6;
+            H.ParryRest = 19;
+        }
         H.Shield = input.Shield && H.Swing == 0;
+        if (!H.Shield)
+            H.ParryWindow = 0;
+        if (H.Shield)
+            H.QueuedStrike = 0;
+        else if (input.Pressed && H.Cool is > 0 and <= 4)
+            H.QueuedStrike = H.Cool;
         if (input.Dx != 0 || input.Dy != 0)
         {
             Stop();
             int dx = Math.Sign(input.Dx), dy = Math.Sign(input.Dy);
             H.Dir = Facing(dx, dy);
             H.Walk++;
-            H.Pace += H.Shield ? 38 : dx * dy != 0 ? 55 : 78;
+            H.Pace += H.Shield ? (dx * dy != 0 ? 27 : 38) : dx * dy != 0 ? 55 : 78;
             int n = H.Pace / Hz;
             H.Pace %= Hz;
             for (int i = 0; i < n; i++)
@@ -106,8 +122,9 @@ public sealed partial class Valley
         }
         else
             H.Walk = 0;
-        if (input.Hit && !H.Shield && H.Cool <= 0)
+        if ((input.Hit || input.Pressed || H.QueuedStrike > 0) && !H.Shield && H.Cool <= 0)
         {
+            H.QueuedStrike = 0;
             Stop();
             H.Swing = 10;
             H.Cool = Rules.SwordCooldown;
@@ -170,8 +187,9 @@ public sealed partial class Valley
                 if (bag.Item != Item.Ruby || Dist(H, bag.Tile) > 12 * 12)
                     continue;
                 S.Rubies += bag.Count;
+                Pulse(Effect.Gem, H, bag.Count, Item.Ruby);
                 S.Bags.RemoveAt(i);
-                Sound("fini");
+                Sound("piece");
             }
         }
         if (H.Room == Place.Valley && H.Cargo != Item.None)
@@ -182,12 +200,29 @@ public sealed partial class Valley
         }
     }
     bool AtDepot(int dest) => dest == Depot && Math.Abs(H.X - Px(Depot)) <= 32 && Math.Abs(H.Y - Py(Depot)) <= 19;
-    public Choice Focus(int index = 0)
+    public Choice Focus(int index = 0, int? pointerX = null, int? pointerY = null)
     {
         Choice pick = default;
         int best = int.MaxValue;
+        bool multiple = false;
         List<(int score, Choice candidate)> other = index > 0 ? new() : null;
-        Choice Resolve() => other is { Count: > 0 } ? other.OrderBy(item => item.score).ElementAt(index % other.Count).candidate : pick;
+        Choice Resolve()
+        {
+            if (!multiple)
+                return pick;
+            if (other != null)
+            {
+                // A building may occupy several tiles. Keep the best tile of
+                // each object so the next press always selects a different one.
+                var objects = other.OrderBy(item => item.score).Select(item => item.candidate)
+                    .DistinctBy(c => (c.Type, c.Id)).ToArray();
+                pick = objects[index % objects.Length];
+            }
+            return pick with
+            {
+                Multiple = true
+            };
+        }
         void Test(Target type, int id, int t, string text, int bonus = 0, int radius = 25, int? x = null, int? y = null)
         {
             int dx = (x ?? Px(t)) - H.X, dy = (y ?? Py(t)) - H.Y;
@@ -202,7 +237,26 @@ public sealed partial class Valley
                 _ => dx
             };
             int v = d - front * 11 - bonus;
+            if (pointerX is int px && pointerY is int py)
+            {
+                // A nearby object should respond only when its sprite or
+                // footprint was clicked. The floor still means "walk here".
+                int u = px - (x ?? Px(t)), r = py - (y ?? Py(t));
+                int above = type switch
+                {
+                    Target.Worker => 18,
+                    Target.Resource when Nodes[t]?.Item == Item.Wood => 34,
+                    Target.Point or Target.Lever or Target.Chest => 20,
+                    Target.Site when Sites[t]?.Kind is Kind.Tower or Kind.Hall or Kind.House or Kind.Keep => 26,
+                    Target.Site => 13,
+                    _ => 9
+                };
+                if (Math.Abs(u) > 9 || r > 8 || r < -above)
+                    return;
+                v = Sq(u, r + Math.Max(0, above - 8) / 2) - (type == Target.Worker ? 25 : 0);
+            }
             Choice candidate = new(type, id, t, text);
+            multiple |= pick.Type != Target.None && (type != pick.Type || id != pick.Id);
             other?.Add((v, candidate));
             if (v >= best)
                 return;
@@ -211,41 +265,41 @@ public sealed partial class Valley
         }
         if (H.Room != Place.Valley)
         {
-            Test(Target.Leave, 0, Exit, H.Room == Place.Vault ? "Revenir à la galerie" : "Sortir");
+            Test(Target.Leave, 0, Exit, H.Room == Place.Vault ? L("Revenir à la galerie", "Back to the mine") : L("Sortir", "Exit"));
             if (H.Room == Place.Source)
             {
                 for (int i = 0; i < Seals.Length; i++)
                     if ((S.Seals & (1 << i)) == 0)
-                        Test(Target.Seal, i, Seals[i], "Éteindre la pierre de faille");
+                        Test(Target.Seal, i, Seals[i], L("Éteindre la pierre de faille", "Seal the rift stone"));
             }
             if (H.Room == Place.Hall)
-                Test(Target.Bed, 0, Bed, "Repos • 1 ration");
+                Test(Target.Bed, 0, Bed, L("Repos • 1 ration", "Rest • 1 ration"));
             if (H.Room == Place.Mine)
-                Test(Target.Door, 0, Door, "Descendre dans le caveau");
+                Test(Target.Door, 0, Door, L("Descendre dans le caveau", "Enter the vault"));
             if (H.Room == Place.Vault)
             {
                 if (!S.Tools)
-                    Test(Target.Chest, 0, Chest, "Coffre des carriers");
-                Test(Target.Lever, 0, Lever, S.Passage ? "Raccourci du camp" : "Débloquer le passage");
+                    Test(Target.Chest, 0, Chest, L("Coffre des carriers", "Miners’ chest"));
+                Test(Target.Lever, 0, Lever, S.Passage ? L("Raccourci du camp", "Shortcut to camp") : L("Débloquer le passage", "Unlock the passage"));
             }
             return Resolve();
         }
         foreach (var a in S.People)
             if (!a.Away && a.Task is not (Errand.Caravan or Errand.Returning))
-                Test(Target.Worker, a.Id, a.Tile, $"{a.Name} • " + (a.Wound > 0 ? "Soigner" : a.Hired ? Label(a.Job) : a.Task == Errand.Waiting ? "Un lit requis" : "En escorte"), -30, 23, a.X, a.Y);
+                Test(Target.Worker, a.Id, a.Tile, $"{a.Name} • " + (a.Wound > 0 ? L("Soigner", "Heal") : a.Hired ? Label(a.Job) : a.Task == Errand.Waiting ? L("Un lit requis", "Needs a bed") : L("En escorte", "Following you")), -30, 23, a.X, a.Y);
         foreach (var b in S.Bags)
-            Test(Target.Bag, b.Id, b.Tile, $"Ramasser • {b.Count} {Label(b.Item)}", 130, 18);
+            Test(Target.Bag, b.Id, b.Tile, L($"Ramasser • {b.Count} {Label(b.Item)}", $"Pick up • {b.Count} {Label(b.Item)}"), 130, 18);
         foreach (var (t, p) in Points)
         {
             string text = p switch
             {
-                Special.Cave => "Entrer dans la mine",
-                Special.Shack => S.AxeFound ? "Abri vide" : "Fouiller l’abri",
-                Special.Family => S.Family ? "Famille secourue" : "Secourir la famille",
-                Special.Market => "Échanger des rubis",
-                Special.Cart => S.Seeds ? "Chariot vide" : "Fouiller le chariot",
-                Special.Cache => S.Cache ? "Stèle ouverte" : S.Tools ? "Briser le sceau" : "Il faut le pic de la mine",
-                _ => S.Day == 30 && !S.Sealed ? "Vers la source" : S.Passage ? "Descendre par le passage" : "Verrouillé de l’intérieur"
+                Special.Cave => L("Entrer dans la mine", "Enter the mine"),
+                Special.Shack => S.AxeFound ? L("Abri vide", "Empty shelter") : L("Fouiller l’abri", "Search the shelter"),
+                Special.Family => S.Family ? L("Famille secourue", "Family rescued") : L("Secourir la famille", "Rescue the family"),
+                Special.Market => L("Échanger des rubis", "Trade rubies"),
+                Special.Cart => S.Seeds ? L("Chariot vide", "Empty cart") : L("Fouiller le chariot", "Search the cart"),
+                Special.Cache => S.Cache ? L("Stèle ouverte", "Seal broken") : S.Tools ? L("Briser le sceau", "Break the seal") : L("Il faut le pic de la mine", "Requires the pickaxe from the mine"),
+                _ => S.Day == 30 && !S.Sealed ? L("Vers la source", "To the source") : S.Passage ? L("Descendre par le passage", "Enter the passage") : L("Verrouillé de l’intérieur", "Locked from inside")
             };
             Test(Target.Point, (int)p, t, text);
         }
@@ -256,31 +310,31 @@ public sealed partial class Valley
                 if (q < 0)
                     continue;
                 if (Nodes[q] is { Left: > 0 } n)
-                    Test(Target.Resource, q, q, n.Owner != 0 && n.Owner != H.Id ? "Déjà réservé" : n.Item switch
+                    Test(Target.Resource, q, q, n.Owner != 0 && n.Owner != H.Id ? L("Déjà réservé", "Already claimed") : n.Item switch
                     {
-                        Item.Wood => "Abattre le pin",
-                        Item.Stone => "Extraire de la pierre",
-                        _ => "Cueillir des baies"
+                        Item.Wood => L("Abattre le pin", "Chop down the pine"),
+                        Item.Stone => L("Extraire de la pierre", "Mine Stone"),
+                        _ => L("Cueillir des baies", "Pick berries")
                     });
                 if (Sites[q] is Site b)
                 {
-                    string label = Rules.Buildings[b.Kind].Name;
+                    string label = NameOf(b.Kind);
                     if (b.Ruin)
-                        label = b.Kind is Kind.Hall or Kind.Store ? "Reconstruire avec les débris" : "Récupérer les débris";
+                        label = b.Kind is Kind.Hall or Kind.Store ? L("Reconstruire avec les débris", "Rebuild from debris") : L("Récupérer les débris", "Salvage debris");
                     else if (!b.Done)
-                        label += " • chantier";
+                        label += L(" • chantier", " • Under construction");
                     else if (b.Kind == Kind.Bridge)
-                        label = S.Closing ? "Annuler le levage" : S.Raised ? "Abaisser le pont" : "Lever le pont";
+                        label = S.Closing ? L("Annuler le levage", "Cancel bridge lift") : S.Raised ? L("Abaisser le pont", "Lower the bridge") : L("Lever le pont", "Raise the bridge");
                     else if (b.Kind == Kind.Hall)
-                        label = "Entrer • maison commune";
+                        label = L("Entrer • maison commune", "Enter the Town Hall");
                     else if (b.Kind == Kind.Gate)
-                        label = b.Locked ? "Déverrouiller" : "Verrouiller";
+                        label = b.Locked ? L("Déverrouiller", "Unlock") : L("Verrouiller", "Lock");
                     else if (b.Kind == Kind.Fire)
-                        label = "Foyer • cloche";
+                        label = L("Foyer • cloche", "Fire • Bell");
                     Test(Target.Site, b.Id, q, label, 10);
                 }
                 else if (Deck(q))
-                    Test(Target.Site, 0, q, "Reconstruire le pont");
+                    Test(Target.Site, 0, q, L("Planifier le pont-levis", "Plan the drawbridge"));
             }
         return Resolve();
     }
@@ -294,12 +348,12 @@ public sealed partial class Valley
             var n = Nodes[t];
             if (n == null || n.Owner != 0 || n.Left <= 0)
             {
-                Say("Déjà réservé");
+                Say(L("Déjà réservé", "Already claimed"));
                 return;
             }
             if (H.Cargo != Item.None)
             {
-                Say("Déposer la charge à la réserve");
+                Say(DeliveryTip(H));
                 return;
             }
             n.Owner = H.Id;
@@ -307,6 +361,7 @@ public sealed partial class Valley
         else if (Sites[t] == null || Sites[t].Ruin)
             return;
         H.Work = action;
+        H.QueuedStrike = 0;
         H.Focus = t;
         H.Dir = Facing(Px(t) - H.X, Py(t) - H.Y);
     }
@@ -334,11 +389,11 @@ public sealed partial class Valley
                 if (bag.Item == Item.Ruby)
                 {
                     S.Rubies += bag.Count;
-                    Say($"+{bag.Count} rubis");
+                    Say(L($"+{bag.Count} rubis", $"+{bag.Count} Rubies"));
                 }
                 else if (H.Cargo != Item.None)
                 {
-                    Say("Les bras sont pleins");
+                    Say(L("Les bras sont pleins", "Your hands are full"));
                     return;
                 }
                 else
@@ -385,10 +440,10 @@ public sealed partial class Valley
                 {
                     H.Hp = MaxLife;
                     S.Food--;
-                    Say("Repos • santé rétablie");
+                    Say(L("Repos • santé rétablie", "Rested • Health restored"));
                 }
                 else
-                    Say(S.Food == 0 ? "Pas de vivres" : "En pleine forme");
+                    Say(S.Food == 0 ? L("Pas de vivres", "No food") : L("En pleine forme", "Full health"));
                 break;
             case Target.Leave:
                 if (H.Room == Place.Vault)
@@ -412,7 +467,7 @@ public sealed partial class Valley
             case Target.Chest:
                 if (S.Foes.Any(f => f.Room == Place.Vault && f.Hp > 0))
                 {
-                    Say("Éliminez les sentinelles");
+                    Say(L("Éliminez les sentinelles", "Defeat the sentries"));
                     return;
                 }
                 if (!S.Tools)
@@ -420,21 +475,21 @@ public sealed partial class Valley
                     S.Tools = true;
                     S.Rubies += 3 + Pick(9, 4, 3);
                     Sound("fini");
-                    Say("Pic et maillet • réparations doublées", 5);
+                    Say(L("Pic et maillet • réparations doublées", "Pickaxe and mallet • Double repairs"), 5);
                 }
                 break;
             case Target.Lever:
                 if (!S.Passage)
                 {
                     S.Passage = true;
-                    Say("Le passage du camp est ouvert");
+                    Say(L("Le passage du camp est ouvert", "Shortcut to camp unlocked"));
                     Sound("fini");
                 }
                 else
                     Outside(Id(31, 27));
                 break;
             default:
-                Say("Approchez-vous d’un objet");
+                Say(L("Approchez-vous d’un objet", "Move closer to interact"));
                 break;
         }
     }
@@ -449,14 +504,14 @@ public sealed partial class Valley
                 if (S.Passage)
                     Enter(Place.Vault);
                 else
-                    Say("Verrouillé depuis la mine");
+                    Say(L("Verrouillé depuis la mine", "Locked from the mine"));
                 break;
             case Special.Shack:
                 if (!S.AxeFound)
                 {
                     S.AxeFound = S.Axe = true;
                     S.Rubies += 2;
-                    Say("Hache d’acier • coupe deux fois plus rapide");
+                    Say(L("Hache d’acier • coupe deux fois plus rapide", "Steel axe • Chop twice as fast"));
                     Sound("fini");
                 }
                 break;
@@ -466,7 +521,7 @@ public sealed partial class Valley
                 S.Seeds = true;
                 S.Rubies += 2 + Pick(1, 5, 3);
                 Recruit("Maël", 5, Job.Food, H.Tile, Errand.Escort);
-                Say("Semences • +2 à la ferme. Guidez Maël au feu", 5);
+                Say(L("Semences • +2 à la ferme. Guidez Maël au feu", "Seeds • +2 per harvest. Lead Maël to the fire"), 5);
                 break;
             case Special.Family:
                 if (S.Family)
@@ -474,20 +529,20 @@ public sealed partial class Valley
                 S.Family = true;
                 Recruit("Iris", 1, Job.Build, H.Tile, Errand.Escort).Carpenter = true;
                 Recruit("Jo", 4, Job.Stone, Blocked(Id(51, 34)) ? H.Tile : Id(51, 34), Errand.Escort);
-                Say("Iris et Jo vous suivent • retour au foyer", 5);
+                Say(L("Iris et Jo vous suivent • retour au foyer", "Iris and Jo are following • Return to the fire"), 5);
                 break;
             case Special.Cache:
                 if (S.Cache)
                     return;
                 if (!S.Tools)
                 {
-                    Say("Le pic est dans la mine au nord");
+                    Say(L("Le pic est dans la mine au nord", "Find the pickaxe in the northern mine"));
                     return;
                 }
                 S.Cache = true;
                 H.Hp += 30;
                 S.Rubies += 4;
-                Say("Ambre de Saule • +30 santé maximum", 4);
+                Say(L("Ambre de Saule • +30 santé maximum", "Willow amber • +30 max health"), 4);
                 Sound("fini");
                 break;
         }
@@ -497,7 +552,7 @@ public sealed partial class Valley
         int cost = kit ? 4 : 2;
         if (S.Rubies < cost)
         {
-            Say("Rubis insuffisants");
+            Say(L("Rubis insuffisants", "Not enough rubies"));
             return;
         }
         S.Rubies -= cost;
@@ -505,12 +560,12 @@ public sealed partial class Valley
         {
             S.Wood += 4;
             S.Stone += 2;
-            Say("Matériel • +4 bois et +2 pierres");
+            Say(L("Matériel • +4 bois et +2 pierres", "Supplies • +4 Wood and +2 Stone"));
         }
         else
         {
             S.Food += 5;
-            Say("Réserves • +5 vivres");
+            Say(L("Réserves • +5 vivres", "Provisions • +5 Food"));
         }
         Sound("fini");
     }
@@ -525,7 +580,7 @@ public sealed partial class Valley
         H.MoveTo(Exit - 64);
         H.Dir = 2;
         TraceRoom();
-        Say(p == Place.Hall ? "Maison commune • repos à gauche" : p == Place.Mine ? "La galerie descend vers le nord" : "Caveau des carriers", 3);
+        Say(p == Place.Hall ? L("Maison commune • repos à gauche", "Town Hall • Rest on the left") : p == Place.Mine ? L("La galerie descend vers le nord", "Head north to go deeper") : L("Caveau des carriers", "Miners’ vault"), 3);
     }
     // Un verrou, une repousse ou un chantier peut avoir changé le passage en notre absence.
     int Landing(int tile) => !Blocked(tile) ? tile :
@@ -559,7 +614,7 @@ public sealed partial class Valley
         }
         else if (f.Cool == 0)
         {
-            Hurt(H, 8);
+            Hurt(H, 8, f);
             f.Cool = 45;
         }
     }

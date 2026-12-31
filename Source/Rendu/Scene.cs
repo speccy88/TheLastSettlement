@@ -37,16 +37,21 @@ public sealed partial class Paysage
     readonly List<(int depth, int idx, object obj)> sorted = [];
     readonly List<(int x, int y, int r)> lights = [];
     public static readonly uint Mint = C(0x8af4cd), Hurt = C(0xff6347);
-    public void Draw(Valley v, int w, int h, int frame, bool build = false)
+    public void Draw(Valley v, int w, int h, int frame, bool build = false, bool planCamp = false)
     {
         var hero = v.H;
         var s = v.S;
         bool indoors = hero.Room != Place.Valley;
         intermediate = (frame & 1) == 0 && !build && s.Result == Result.Running;
         var player = Position(hero);
-        Camera(w, h, indoors ? Px(Id(32, 32)) : player.x, indoors ? Py(Id(32, 32)) + 23 : player.y, frame, build);
+        if (planCamp)
+            Camera(w, h, Px(Fire), Py(Fire) + 67, frame);
+        else
+            Camera(w, h, indoors ? Px(Id(32, 32)) : player.x, indoors ? Py(Id(32, 32)) + 23 : player.y, frame, build);
         lights.Clear();
         sorted.Clear();
+        if (!indoors)
+            ClearSight();
         if (indoors)
         {
             Interior(v);
@@ -57,6 +62,8 @@ public sealed partial class Paysage
         else
         {
             Land();
+            if (!LowMotion)
+                RiverLife();
             if (v.Sites[Bridge] == null)
             {
                 for (int k = 0; k < 2; k++)
@@ -127,27 +134,26 @@ public sealed partial class Paysage
                     int x = Px(n.Tile) - Ox, y = Py(n.Tile) - Oy;
                     var t = A[n.Item == Item.Wood ? "pin" + (Hash(X(n.Tile), Y(n.Tile)) % 4) : n.Item == Item.Food ? "baies" : "roc"];
                     P.Disc(x + 2, y, n.Item == Item.Wood ? 18 : 9, 6, Shadow, 75);
-                    bool obscure = Math.Abs(hero.X - Px(n.Tile)) < 22 && hero.Y < Py(n.Tile) && hero.Y > Py(n.Tile) - t.H;
-                    P.Feet(t, x, y + 6, obscure ? 90 : 256);
+                    P.Draw(t, x - t.W / 2, y + 6 - t.H, reveal: sight);
                     break;
                 case Site b:
                     Building(v, b);
                     break;
                 case Body a:
                     DrawBody(v, a);
+                    if (!indoors)
+                        KeepVisible(v, a);
                     break;
             }
         }
+        Shade(v);
         if (!indoors)
         {
-            foreach (var ar in s.Shots)
-            {
-                int x = ar.X - Ox, y = ar.Y - Oy - 10;
-                P.Line(x, y, x + Math.Sign(ar.X - ar.EndX) * 5, y + Math.Sign(ar.Y - ar.EndY) * 5, ar.Ally ? Cream : Hurt);
-                P.Box(x - 1, y - 1, 3, 3, ar.Ally ? Mint : Gold);
-            }
+            if (!LowMotion && !build)
+                Breeze(v);
+            Missiles(v);
         }
-        Shade(v);
+        Feedback(v);
         // La lumière colore la scène, jamais les signaux de combat.
         foreach (var f in s.Foes)
             if (f.Detour == 0 && f.Room == hero.Room)
@@ -162,16 +168,10 @@ public sealed partial class Paysage
                 int barY = y - sprite.H - 3;
                 Bar(x, barY, f.Role == Role.Chief ? 34 : 15, f.Hp, f.MaxHp, f.Stun > 0 ? Mint : f.Role == Role.Chief ? Gold : Hurt);
                 if (f.Warning > 0)
-                {
-                    P.Line(x, y, f.ToX - Ox, f.ToY - Oy, Hurt);
-                    P.Line(x + 1, y, f.ToX - Ox + 1, f.ToY - Oy, Gold);
-                    P.Edge(f.ToX - Ox - 8, f.ToY - Oy - 8, 17, 17, Hurt);
-                    P.Box(x - 1, barY - 11, 3, 6, Hurt);
-                    P.Box(x - 1, barY - 4, 3, 2, Gold);
-                }
+                    Warning(v, f, x, y, barY);
+                else if (f.Stun > 0)
+                    Stun(x, barY);
             }
-        if (!indoors)
-            Pointers(v);
     }
     bool Visible(int x, int y) => x >= -58 && y >= -24 && x < P.W + 58 && y < P.H + 88;
     void Landmark(Valley v, int t, Special key)
@@ -206,13 +206,13 @@ public sealed partial class Paysage
                     P.Box(x - 6, y - 3, 13, 2, C(0x949686));
                 break;
             case Special.Shack:
-                P.Draw(A["maison"].Resize(46, 41), x - 23, y - 36);
+                P.Draw(A.Scaled("maison", 46, 41), x - 23, y - 36);
                 P.Feet(A["pin1"], x + 23, y + 1);
                 if (!v.S.AxeFound)
-                    P.Feet(A["coffre"].Resize(16, 14), x, y + 4);
+                    P.Feet(A.Scaled("coffre", 16, 14), x, y + 4);
                 break;
             case Special.Family:
-                P.Draw(A["maison"].Resize(55, 43), x - 27, y - 43);
+                P.Draw(A.Scaled("maison", 55, 43), x - 27, y - 43);
                 if (!v.S.Family)
                 {
                     P.Feet(A.Person(4, 0, 0), x - 7, y + 3);
@@ -227,7 +227,7 @@ public sealed partial class Paysage
                 break;
             case Special.Cache:
                 P.Feet(A["roc"], x, y + 5);
-                P.Feet(A[v.S.Cache ? "ouvert" : "coffre"].Resize(14, 13), x, y - 7);
+                P.Feet(A.Scaled(v.S.Cache ? "ouvert" : "coffre", 14, 13), x, y - 7);
                 if (!v.S.Cache)
                 {
                     P.Line(x - 5, y - 12, x + 4, y - 6, C(0xe9c49a));
@@ -265,7 +265,7 @@ public sealed partial class Paysage
                 sprite = NightActor(sprite);
             if (f.Flying)
                 y -= 10 + (int)(Math.Sin(Frame * .15) * 3);
-            if (f.Flash % 4 != 2)
+            if (LowMotion || f.Flash % 4 != 2)
                 P.Feet(sprite, x, y + 4, 256, f.Dir == 1);
             if (f.Role == Role.Chief)
             {
@@ -292,7 +292,7 @@ public sealed partial class Paysage
             return;
         }
         P.Disc(x, y + 1, 8, 4, Shadow, 85);
-        if (a.Flash > 0 && a.Flash % 6 < 2)
+        if (!LowMotion && a.Flash > 0 && a.Flash % 6 < 2 && !(hero && v.H.Shield))
             return;
         int pose = a.Walk == 0 ? 0 : (a.Walk / 5) % 2;
         var pic = A.Person(worker?.Look ?? 0, a.Dir, pose);
@@ -306,9 +306,9 @@ public sealed partial class Paysage
             P.Line(x + 4 * dir, y - 6, x + 9 * dir, y - 4 + pose, C(0xff723d));
             if (v.H.Shield)
             {
-                int sx = x + dir * 6;
+                int sx = x + (a.Dir is 1 or 3 ? -dir : 1) * 6;
                 P.Disc(sx, y - 5, 6, 7, Ink);
-                P.Disc(sx, y - 6, 5, 6, Gold);
+                P.Disc(sx, y - 6, 5, 6, v.H.ParryWindow > 0 ? Mint : Gold);
                 P.Disc(sx, y - 6, 4, 5, C(0x217da0));
                 P.Disc(sx, y - 7, 2, 2, Cream);
             }
@@ -361,35 +361,16 @@ public sealed partial class Paysage
     {
         P.Box(0, 0, P.W, P.H, C(0x101222));
         bool hall = v.H.Room == Place.Hall;
-        for (int j = 26; j <= 37; j++)
-            for (int i = 24; i <= 40; i++)
-            {
-                int x = i * 16 - Ox, y = j * 16 - Oy, n = Hash(i, j);
-                if (!Valley.Inside(v.H.Room, Id(i, j)))
-                {
-                    if (hall)
-                        Motifs.Log(P, x, y, 16, 16);
-                    else
-                        P.Feet(A["roc"], x + 8, y + 16);
-                    continue;
-                }
-                P.Draw(A["chemin"], x, y);
-                P.Box(x, y, 16, 16, hall ? C(0x753841) : C(0x232539), hall ? 112 : 184);
-                if (hall)
-                    for (int k = 0; k < 4; k++)
-                        P.Box(x, y + k * 4, 16, 1, Ink, 82);
-                else if (n < 55)
-                    P.Disc(x + 6, y + 6, 3, 1, Ink, 99);
-            }
-        int cx = Px(Exit) - Ox;
+        int cx = Px(Exit) - Ox, cy = Py(Id(32, 32)) - Oy;
+        P.Draw(Room(v.H.Room), cx - RoomX, cy - RoomY);
         for (int i = -1; i <= 1; i += 2)
+            LandingLight(cx + i * 94, Py(Chest) - Oy);
+        for (int j = 0; j < 2; j++)
         {
-            Flame(cx + i * 94, Py(Chest) - Oy, Frame, 1);
-            lights.Add((cx + i * 94, Py(Chest) - Oy - 8, 42));
+            int y = Py(Exit) - Oy + j * 5 + (LowMotion ? 0 : Frame / 13 % 3);
+            P.Line(cx - 4, y - 4, cx, y, Gold);
+            P.Line(cx + 4, y - 4, cx, y, Gold);
         }
-        P.Box(cx - 11, Py(Exit) - Oy + 1, 22, 8, Gold);
-        for (int i = -2; i <= 2; i++)
-            P.Line(cx - 4, Py(Exit) - Oy - 6 + i, cx, Py(Exit) - Oy - 2 + i, Gold);
         if (v.H.Room == Place.Source)
         {
             Source(v);
@@ -417,7 +398,7 @@ public sealed partial class Paysage
         }
         else
         {
-            P.Feet(A[v.S.Tools ? "ouvert" : "coffre"].Resize(22, 19), cx, Py(Chest) - Oy + 6);
+            P.Feet(A.Scaled(v.S.Tools ? "ouvert" : "coffre", 22, 19), cx, Py(Chest) - Oy + 6);
             int u = Px(Lever) - Ox, r = Py(Lever) - Oy;
             Motifs.Log(P, u - 7, r, 15, 6);
             P.Line(u, r, u + (v.S.Passage ? 5 : -5), r - 13, Cream);
@@ -438,10 +419,19 @@ public sealed partial class Paysage
         int wr = (int)(dawn * 16 + dusk * 44), wg = (int)(dawn * 7 - dusk * 9);
         if (night > 0 || dawn > 0)
         {
+            // Lighting changes slowly. Compute each possible channel once,
+            // including clamping and the opaque alpha of the original tint.
+            Span<uint> red = stackalloc uint[256], green = stackalloc uint[256], blue = stackalloc uint[256];
+            for (int i = 0; i < red.Length; i++)
+            {
+                red[i] = Rgb((i * (256 - nr) >> 8) + wr + 2, 0, 0);
+                green[i] = Rgb(0, (i * (256 - ng) >> 8) + wg, 0);
+                blue[i] = Rgb(0, 0, (i * (256 - nb) >> 8) + (int)(night * 29));
+            }
             for (int i = 0; i < P.Data.Length; i++)
             {
                 var c = P.Data[i];
-                P.Data[i] = Rgb((R(c) * (256 - nr) >> 8) + wr + 2, (G(c) * (256 - ng) >> 8) + wg, (B(c) * (256 - nb) >> 8) + (int)(night * 29));
+                P.Data[i] = red[R(c)] | green[G(c)] | blue[B(c)];
             }
         }
         if (night > .1f || dawn > .15f)
@@ -451,7 +441,7 @@ public sealed partial class Paysage
             {
                 if (!Visible(x, y))
                     continue;
-                int radius = r + (int)(Math.Sin(Frame * .16 + x) * 2);
+                int radius = r + (LowMotion ? 0 : (int)(Math.Sin(Frame * .16 + x) * 2));
                 for (int j = Math.Max(0, y - radius); j <= Math.Min(P.H - 1, y + radius); j++)
                     for (int i = Math.Max(0, x - radius); i <= Math.Min(P.W - 1, x + radius); i++)
                     {
@@ -464,22 +454,6 @@ public sealed partial class Paysage
                         P.Data[index] = Tone(P.Data[index], a, a * 2 / 3, a / 8);
                     }
             }
-        }
-    }
-    void Pointers(Valley v)
-    {
-        if (v.Phase != Phase.Night)
-            return;
-        foreach (var f in v.S.Foes.Where(f => f.Room == Place.Valley))
-        {
-            int x = f.X - Ox, y = f.Y - Oy;
-            if (x >= 4 && x < P.W - 4 && y > 8 && y < P.H - 4)
-                continue;
-            int u = Math.Clamp(x, 9, P.W - 9), r = Math.Clamp(y, 25, P.H - 21);
-            int a = Math.Sign(x - u), b = Math.Sign(y - r);
-            P.Disc(u, r, 5, 5, Ink);
-            P.Disc(u, r, 4, 4, Hurt);
-            P.Line(u, r, u + a * 4, r + b * 4, Cream);
         }
     }
 }

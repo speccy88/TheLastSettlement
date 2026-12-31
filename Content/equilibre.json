@@ -22,6 +22,7 @@
   "Buildings": {
     "Wall": {
       "Name": "Palissade",
+      "EnglishName": "Palisade",
       "Wood": 1,
       "Stone": 0,
       "Seconds": 4,
@@ -31,6 +32,7 @@
     },
     "Gate": {
       "Name": "Porte",
+      "EnglishName": "Gate",
       "Wood": 3,
       "Stone": 0,
       "Seconds": 8,
@@ -40,6 +42,7 @@
     },
     "Tower": {
       "Name": "Tour de guet",
+      "EnglishName": "Watchtower",
       "Wood": 6,
       "Stone": 4,
       "Seconds": 22,
@@ -49,6 +52,7 @@
     },
     "House": {
       "Name": "Habitation",
+      "EnglishName": "House",
       "Wood": 9,
       "Stone": 2,
       "Seconds": 24,
@@ -58,6 +62,7 @@
     },
     "Farm": {
       "Name": "Ferme",
+      "EnglishName": "Farm",
       "Wood": 6,
       "Stone": 2,
       "Seconds": 18,
@@ -67,6 +72,7 @@
     },
     "Bridge": {
       "Name": "Pont-levis",
+      "EnglishName": "Drawbridge",
       "Wood": 8,
       "Stone": 4,
       "Seconds": 22,
@@ -76,6 +82,7 @@
     },
     "Hall": {
       "Name": "Maison commune",
+      "EnglishName": "Town Hall",
       "Wood": 0,
       "Stone": 0,
       "Seconds": 15,
@@ -85,6 +92,7 @@
     },
     "Store": {
       "Name": "Réserve",
+      "EnglishName": "Storehouse",
       "Wood": 0,
       "Stone": 0,
       "Seconds": 12,
@@ -94,6 +102,7 @@
     },
     "Fire": {
       "Name": "Foyer",
+      "EnglishName": "Fire",
       "Wood": 0,
       "Stone": 0,
       "Seconds": 0,
@@ -103,6 +112,7 @@
     },
     "Smithy": {
       "Name": "Forge",
+      "EnglishName": "Forge",
       "Wood": 5,
       "Stone": 4,
       "Seconds": 22,
@@ -112,6 +122,7 @@
     },
     "Mill": {
       "Name": "Moulin",
+      "EnglishName": "Mill",
       "Wood": 8,
       "Stone": 3,
       "Seconds": 24,
@@ -121,6 +132,7 @@
     },
     "RockWall": {
       "Name": "Rempart",
+      "EnglishName": "Rampart",
       "Wood": 1,
       "Stone": 2,
       "Seconds": 6,
@@ -130,6 +142,7 @@
     },
     "Keep": {
       "Name": "Bastion",
+      "EnglishName": "Bastion",
       "Wood": 9,
       "Stone": 8,
       "Seconds": 30,
@@ -141,6 +154,7 @@
   "Enemies": {
     "Raider": {
       "Name": "Pillard",
+      "EnglishName": "Raider",
       "Life": 40,
       "Speed": 32,
       "Damage": 8,
@@ -148,6 +162,7 @@
     },
     "Claw": {
       "Name": "Griffe",
+      "EnglishName": "Claw",
       "Life": 47,
       "Speed": 36,
       "Damage": 10,
@@ -155,6 +170,7 @@
     },
     "Bow": {
       "Name": "Tireur",
+      "EnglishName": "Archer",
       "Life": 34,
       "Speed": 30,
       "Damage": 9,
@@ -162,6 +178,7 @@
     },
     "Wing": {
       "Name": "Aile",
+      "EnglishName": "Wing",
       "Life": 29,
       "Speed": 48,
       "Damage": 7,
@@ -169,6 +186,7 @@
     },
     "Breaker": {
       "Name": "Briseur",
+      "EnglishName": "Breaker",
       "Life": 99,
       "Speed": 30,
       "Damage": 14,
@@ -176,6 +194,7 @@
     },
     "Chief": {
       "Name": "Chef de siège",
+      "EnglishName": "Siege Chief",
       "Life": 235,
       "Speed": 33,
       "Damage": 17,

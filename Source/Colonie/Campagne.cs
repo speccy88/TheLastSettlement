@@ -6,32 +6,32 @@ public sealed partial class Valley
 {
     public static readonly int Passage = Id(31, 26);
     public static readonly int[] Seals = [Id(26, 31), Id(32, 28), Id(38, 31)];
-    public string ChapterName => S.Day <= 5 ? "Les cinq premières nuits" : Rules.Campaign[S.Day].Name;
+    public string ChapterName => S.Day <= 5 ? L("Les cinq premières nuits", "The First Five Nights") : L(Rules.Campaign[S.Day].Name, Rules.Campaign[S.Day].EnglishName);
     public int SwordPower => Rules.Sword + (S.Tempered ? Rules.SwordGain : 0);
     public bool MillActive => S.Mill != Mill.Off && S.Sites.Any(b => b.Live && b.Kind == Kind.Mill);
     public string Objective => S.Day switch
     {
-        <= 5 => "Préservez le foyer jusqu’à la cinquième aube.",
-        30 when S.Sealed => "La source est fermée. Repoussez le dernier siège.",
-        30 => "À la trappe au nord du camp, choisissez vos compagnons.",
-        >= 20 when S.KeepPlan && !S.Sites.Any(b => b.Live && b.Kind == Kind.Keep) => "Plan de pierre obtenu. Érigez un bastion autonome.",
-        15 => "Deux chefs arrivent. Tenez pour gagner le plan du bastion.",
-        >= 12 when !S.Trading => "Ramenez Iris depuis le hameau pour le moulin.",
-        >= 12 when !MillActive => "Bâtissez un moulin au bord de l’eau. Réglez son débit.",
-        >= 8 when !S.Tools => "Récupérez le maillet dans la seconde salle de la mine.",
-        >= 8 when !S.Tempered => "Construisez une forge et trempez la lame sur place.",
-        _ => "Préparez la défense et conservez des vivres."
+        <= 5 => L("Préservez le foyer jusqu’à la cinquième aube.", "Keep the fire burning for five nights."),
+        30 when S.Sealed => L("La source est fermée. Repoussez le dernier siège.", "The source is sealed. Survive the last siege."),
+        30 => L("À la trappe au nord du camp, choisissez vos compagnons.", "Choose your companions at the hatch north of camp."),
+        >= 20 when S.KeepPlan && !S.Sites.Any(b => b.Live && b.Kind == Kind.Keep) => L("Plan de pierre obtenu. Érigez un bastion autonome.", "Stone defenses unlocked. Build a bastion."),
+        15 => L("Deux chefs arrivent. Tenez pour gagner le plan du bastion.", "Defeat two chiefs to unlock the bastion."),
+        >= 12 when !S.Trading => L("Ramenez Iris depuis le hameau pour le moulin.", "Bring Iris home from the hamlet to unlock the mill."),
+        >= 12 when !MillActive => L("Bâtissez un moulin au bord de l’eau. Réglez son débit.", "Build a riverside mill and set the water flow."),
+        >= 8 when !S.Tools => L("Récupérez le maillet dans la seconde salle de la mine.", "Find the mallet in the second room of the mine."),
+        >= 8 when !S.Tempered => L("Construisez une forge et trempez la lame sur place.", "Build a forge and temper your sword there."),
+        _ => L("Préparez la défense et conservez des vivres.", "Build defenses and save food for dusk.")
     };
     public string Locked(Kind k) => k switch
     {
-        Kind.Hall or Kind.Fire or Kind.Store => "Plan indisponible",
-        Kind.Smithy when S.Day < 8 => "Disponible au jour 8",
-        Kind.Smithy when !S.Tools => "Trouver le maillet dans la mine",
-        Kind.Mill when S.Day < 12 => "Disponible au jour 12",
-        Kind.Mill when !S.Trading => "Secourir Iris au hameau",
-        Kind.Mill when S.Sites.Any(b => b.Kind == Kind.Mill && !b.Ruin) => "Une seule dérivation possible",
-        Kind.RockWall or Kind.Keep when S.Day < 20 => "Fortifications au jour 20",
-        Kind.RockWall or Kind.Keep when !S.KeepPlan => "Repousser le grand siège du jour 15",
+        Kind.Hall or Kind.Fire or Kind.Store => L("Plan indisponible", "Blueprint unavailable"),
+        Kind.Smithy when S.Day < 8 => L("Disponible au jour 8", "Unlocks on day 8"),
+        Kind.Smithy when !S.Tools => L("Trouver le maillet dans la mine", "Find the mallet in the mine"),
+        Kind.Mill when S.Day < 12 => L("Disponible au jour 12", "Unlocks on day 12"),
+        Kind.Mill when !S.Trading => L("Secourir Iris au hameau", "Rescue Iris in the hamlet"),
+        Kind.Mill when S.Sites.Any(b => b.Kind == Kind.Mill && !b.Ruin) => L("Une seule dérivation possible", "Only one mill allowed"),
+        Kind.RockWall or Kind.Keep when S.Day < 20 => L("Fortifications au jour 20", "Fortifications on day 20"),
+        Kind.RockWall or Kind.Keep when !S.KeepPlan => L("Repousser le grand siège du jour 15", "Survive the siege on day 15"),
         _ => ""
     };
     public bool ContinueCampaign()
@@ -48,12 +48,12 @@ public sealed partial class Valley
             return;
         if (sword ? S.Tempered : S.Blades)
         {
-            Say("Déjà amélioré");
+            Say(L("Déjà amélioré", "Already upgraded"));
             return;
         }
         if (S.Rubies < Rules.ForgePrice)
         {
-            Say("Rubis insuffisants");
+            Say(L("Rubis insuffisants", "Not enough rubies"));
             return;
         }
         S.Rubies -= Rules.ForgePrice;
@@ -62,7 +62,7 @@ public sealed partial class Valley
             S.Tempered = true;
         else
             S.Blades = true;
-        Say(sword ? $"Épée trempée • force {SwordPower}" : "Tranchants neufs • +1 par coupe et extraction", 4);
+        Say(sword ? L($"Épée trempée • force {SwordPower}", $"Tempered sword • {SwordPower} damage") : L("Tranchants neufs • +1 par coupe et extraction", "Sharp tools • +1 Wood or Stone per harvest"), 4);
         Sound("fini");
     }
     public void Divert(Mill mode)
@@ -72,9 +72,9 @@ public sealed partial class Valley
         S.Mill = mode;
         Say(mode switch
         {
-            Mill.Timber => "Le courant entraîne la scierie",
-            Mill.Flour => "Le courant entraîne la meule",
-            _ => "Vanne fermée"
+            Mill.Timber => L("Le courant entraîne la scierie", "Water powers the sawmill"),
+            Mill.Flour => L("Le courant entraîne la meule", "Water turns the millstone"),
+            _ => L("Vanne fermée", "Sluice closed")
         });
         Sound("bois");
     }
@@ -131,7 +131,7 @@ public sealed partial class Valley
             }
         }
         Enter(Place.Source);
-        Say("Terrassez la garde de la source puis éteignez les trois pierres", 5);
+        Say(L("Terrassez la garde de la source puis éteignez les trois pierres", "Defeat the guards and seal all three stones"), 5);
     }
     void Companion(Worker a)
     {
@@ -193,7 +193,7 @@ public sealed partial class Valley
         else if (f.Cool == 0)
         {
             f.Dir = Facing(target.X - f.X, target.Y - f.Y);
-            Hurt(target, f.Role == Role.Chief ? 15 : 8);
+            Hurt(target, f.Role == Role.Chief ? 15 : 8, f);
             f.Cool = 40;
         }
     }
@@ -203,19 +203,19 @@ public sealed partial class Valley
             return;
         if (S.Foes.Any(f => f.Room == Place.Source && f.Hp > 0))
         {
-            Say("La garde protège encore les pierres");
+            Say(L("La garde protège encore les pierres", "Defeat the guards first"));
             return;
         }
         S.Seals |= 1 << i;
         if (S.Seals != 7)
         {
-            Say("La pierre s’éteint");
+            Say(L("La pierre s’éteint", "Stone sealed"));
             Sound("fini");
             return;
         }
         S.Sealed = true;
         S.Party.RemoveAll(id => !S.People.Any(a => a.Id == id && a.Away));
-        Say("Source fermée • rejoignez le foyer", 6);
+        Say(L("Source fermée • rejoignez le foyer", "Source sealed • Return to the fire"), 6);
         Sound("aube", true);
     }
 }

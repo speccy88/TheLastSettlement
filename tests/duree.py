@@ -50,6 +50,7 @@ if __name__ == "__main__":
     parser.add_argument("name")
     parser.add_argument("pack", type=Path, nargs="?")
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--audio", action="store_true", help="Activer les sons du mod et les boucles.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(
         "--pause-jour4", action="store_true", help="Arrêter à dix secondes du quatrième crépuscule."
@@ -98,7 +99,7 @@ if __name__ == "__main__":
         # Dès J2, il n’y a plus de roue ou de fiche pendant la journée. L’heure et
         # la fraction de pas donnent donc le dernier numéro de trame traité.
         last = starts[s["Day"] - 1] + s["Clock"] * 2 + data["phase"] // 5 - 1
-        # Première trame active à la reprise de cet emplacement sous Triforge 1.10.1.
+        # Première trame active à la reprise de cet emplacement en mode direct.
         delta = last - 80
         adjusted = []
         for interval in p.keys:
@@ -107,7 +108,7 @@ if __name__ == "__main__":
                 adjusted.append(f"{max(81,lo-delta)}-{hi-delta}:{mask}")
         p.keys = adjusted
         p.shots = {frame - delta for frame in p.shots if frame > last} | {280}
-    out = p.run(name, pack=pack, timeout=1800, live=args.live, previous=args.reprendre)
+    out = p.run(name, pack=pack, timeout=2100, live=args.live, previous=args.reprendre, audio=args.audio)
     if args.pause_jour4:
         s = get(out)
         assert s["Day"] == 4 and s["Clock"] == 4200 and s["Tick"] == 25712

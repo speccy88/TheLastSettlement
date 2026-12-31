@@ -6,6 +6,13 @@ namespace TheLastSettlement.Rendu;
 public sealed partial class Motifs
 {
     readonly Dictionary<string, Toile> cache = [];
+    readonly Dictionary<(string key, int w, int h), Toile> scaled = [];
+    public Toile Scaled(string key, int w, int h)
+    {
+        if (!scaled.TryGetValue((key, w, h), out var result))
+            scaled[(key, w, h)] = result = cache[key].Resize(w, h);
+        return result;
+    }
     public readonly List<string> Missing = [];
     public Toile this[string k] => cache.GetValueOrDefault(k);
     public int Count => cache.Count;

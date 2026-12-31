@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 parser.add_argument("prefix", nargs="?", default=time.strftime("essais%Y%m%d-%H%M%S"))
-parser.add_argument("--pack", type=Path, default=ROOT / "dist" / "TheLastSettlement-1.0.0.tfmod")
+parser.add_argument("--pack", type=Path, default=ROOT / "dist" / "TheLastSettlement-1.1.0.tfmod")
 parser.add_argument("--sans-mesure", action="store_true")
 opts = parser.parse_args()
 if not __debug__:

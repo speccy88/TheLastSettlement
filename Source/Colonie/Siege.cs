@@ -10,21 +10,28 @@ public sealed partial class Valley
         S.Spawned = 0;
         S.SpawnSerial = 0;
         S.BossSlain = false;
-        foreach (string raw in S.Day <= 5 ? Rules.Nights[S.Day - 1] : Rules.Campaign[S.Day].Waves)
+        S.Waves.AddRange(RaidFor(S.Day));
+    }
+    IEnumerable<Group> RaidFor(int day)
+    {
+        foreach (string raw in day <= 5 ? Rules.Nights[day - 1] : Rules.Campaign[day].Waves)
         {
             var a = raw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             string side = a[1];
-            if (S.Day > 1 && S.Seed != 731 && side != "E" && Pick(S.Day, 17, 2) == 1)
+            if (day > 1 && S.Seed != 731 && side != "E" && Pick(day, 17, 2) == 1)
                 side = side == "S" ? "W" : "S";
-            S.Waves.Add(new(int.Parse(a[0]) * Hz, side, a.Skip(2).Select(Enum.Parse<Role>).ToArray()));
+            yield return new(int.Parse(a[0]) * Hz, side, a.Skip(2).Select(Enum.Parse<Role>).ToArray());
         }
     }
-    public string Route(Group g, Role r) => g.Side == "E" && r != Role.Wing && !Open ? (S.Day % 2 == 0 ? "S" : "W") : g.Side;
+    string Route(Group g, Role r, int day) => g.Side == "E" && r != Role.Wing && !Open ? (day % 2 == 0 ? "S" : "W") : g.Side;
+    public string Forecast(int day) => day is < 1 or > 30 ? "" :
+        string.Join(" + ", RaidFor(day).SelectMany(g => g.Roles.Select(r => Side(Route(g, r, day)))).Distinct());
+    public string Route(Group g, Role r) => Route(g, r, S.Day);
     public string Routes() => string.Join(" + ", S.Waves.Skip(S.Spawned).SelectMany(g => g.Roles.Select(r => Side(Route(g, r)))).Distinct());
     void Redirect()
     {
         if (!Open && S.Waves.Skip(S.Spawned).Any(g => g.Side == "E" && g.Roles.Any(r => r != Role.Wing)))
-            Say($"Pont fermé • assaut terrestre dévié vers le {(S.Day % 2 == 0 ? "sud" : "bois ouest")}", 5);
+            Say(L($"Pont fermé • assaut terrestre dévié vers le {(S.Day % 2 == 0 ? "sud" : "bois ouest")}", $"Bridge raised • Raiders rerouted to the {(S.Day % 2 == 0 ? "south" : "western woods")}"), 5);
     }
     public void Dusk()
     {
@@ -42,6 +49,8 @@ public sealed partial class Valley
         S.Day++;
         S.Clock = 0;
         S.Supper = false;
+        S.LastWarning = -1;
+        S.Alert = 0;
         S.Today = new();
         if (S.Day > 5)
             S.Campaign = true;
@@ -55,14 +64,15 @@ public sealed partial class Valley
         }
         Schedule();
         Caravan();
-        Say($"Jour {S.Day} • " + (S.Campaign ? ChapterName : "les travaux reprennent"), 5);
+        Say(L($"Jour {S.Day} • ", $"Day {S.Day} • ") + (S.Campaign ? ChapterName : L("les travaux reprennent", "Work resumes")), 5);
     }
     void Wave()
     {
-        if (NightTick == 0)
+        bool nightfall = NightTick == 0;
+        int previous = S.Spawned;
+        if (nightfall)
         {
-            Sound("alarme", true);
-            Say("La cloche sonne • défendez le foyer !", 4);
+            Say(L("La cloche sonne • défendez le foyer !", "The bell rings • Defend the fire!"), 4);
             S.Alert = Hz * 4;
         }
         while (S.Spawned < S.Waves.Count && S.Waves[S.Spawned].At <= NightTick)
@@ -83,10 +93,12 @@ public sealed partial class Valley
                 };
                 Spawn(r, t);
             }
-            Say($"Assaut {S.Spawned}/{S.Waves.Count} • " + string.Join(" + ", directions), 3);
-            Sound("alarme", true);
+            Say(L($"Assaut {S.Spawned}/{S.Waves.Count} • ", $"Wave {S.Spawned}/{S.Waves.Count} • ") + string.Join(" + ", directions), 3);
             S.Alert = Hz * 3;
         }
+        // The first wave usually arrives on the very tick that starts the night.
+        if (nightfall || S.Spawned != previous)
+            Sound("alarme", true);
     }
     public Foe Spawn(Role r, int t, Place room = Place.Valley)
     {
@@ -118,10 +130,12 @@ public sealed partial class Valley
         if (S.Result != Result.Running)
             return;
         S.Tick++;
+        while (Cues.Count > 0 && S.Tick - Cues[0].Tick >= Hz)
+            Cues.RemoveAt(0);
         if (S.HintLife > 0)
             S.HintLife--;
-        if (S.Alert > 0)
-            S.Alert--;
+        if (S.Alert > 0 && --S.Alert == 0)
+            S.LastWarning = -1;
         if (Phase != Phase.Day && !S.Supper)
         {
             Supper();
@@ -168,7 +182,8 @@ public sealed partial class Valley
     {
         if (a.Tower == 0)
         {
-            var tower = S.Sites.Where(b => b.Kind == Kind.Tower && b.Live && !S.People.Any(p => p.Tower == b.Id) && Reach(a, b.Tile))
+            var tower = S.Sites.Where(b => b.Kind == Kind.Tower && b.Live && (a.AssignedTower == 0 || a.AssignedTower == b.Id) &&
+                !S.People.Any(p => p != a && (p.Tower == b.Id || p.AssignedTower == b.Id)) && Reach(a, b.Tile))
                 .MinBy(b => Dist(a, b.Tile));
             if (tower != null)
             {
@@ -244,6 +259,7 @@ public sealed partial class Valley
     {
         if (f.Hp <= 0)
             return;
+        Pulse(Effect.Strike, f, Math.Min(f.Hp, power));
         f.Hp -= power;
         f.Flash = 6;
         if (f.Hp > 0)
@@ -265,12 +281,26 @@ public sealed partial class Valley
         }
         Sound("impact");
     }
-    void Hurt(Body a, int power)
+    void Hurt(Body a, int power, Foe attacker = null)
     {
         if (a.Flash > 0 || a.Hp <= 0)
             return;
+        if (a == H && attacker != null && H.Shield && H.ParryWindow > 0 && H.Dir == Facing(attacker.X - H.X, attacker.Y - H.Y))
+        {
+            attacker.Stun = Math.Max(24, attacker.Stun);
+            H.ParryWindow = 0;
+            H.Flash = 5;
+            Say(L("Parade ! Contre-attaquez.", "Parried! Strike back."), 1);
+            Sound("parade");
+            Pulse(Effect.Parry, H);
+            return;
+        }
         if (a == H && H.Shield)
+        {
             power = Math.Max(1, power / 5);
+            Sound("bouclier");
+        }
+        Pulse(Effect.Hurt, a, Math.Min(a.Hp, power));
         a.Hp = Math.Max(0, a.Hp - power);
         a.Flash = 12;
         if (a == H)
@@ -284,8 +314,9 @@ public sealed partial class Valley
         {
             H.Down = 8 * Hz;
             H.Shield = false;
+            H.ParryWindow = H.ParryRest = H.QueuedStrike = 0;
             H.Swing = 0;
-            Say("À terre • le siège continue", 4);
+            Say(L("À terre • le siège continue", "You’re down • The siege continues"), 4);
             return;
         }
         var p = (Worker)a;
@@ -296,7 +327,7 @@ public sealed partial class Valley
         p.Wound = 22 * Hz;
         if (p.Task == Errand.Caravan)
             p.Task = Errand.Returning;
-        Say($"{p.Name} est blessé", 2);
+        Say(L($"{p.Name} est blessé", $"{DisplayName(p)} is wounded"), 2);
     }
     void Shoot(Body a, Body target, int power, bool friend)
     {
@@ -398,7 +429,7 @@ public sealed partial class Valley
             if (--f.Detour == 0)
             {
                 f.MoveTo(Id(29, 63));
-                Say("Les retardataires débouchent au sud");
+                Say(L("Les retardataires débouchent au sud", "Stragglers arriving from the south"));
             }
             return;
         }
@@ -412,7 +443,7 @@ public sealed partial class Valley
             if (Travel(f, edge, cfg.Speed, true, breaker))
             {
                 f.Detour = 6 * Hz;
-                Say("Détour des assaillants vers le sud", 4);
+                Say(L("Détour des assaillants vers le sud", "Raiders rerouted south"), 4);
             }
             return;
         }
@@ -449,7 +480,7 @@ public sealed partial class Valley
                     if (r == Role.Bow)
                         Shoot(f, victim, cfg.Damage, false);
                     else
-                        Hurt(victim, cfg.Damage);
+                        Hurt(victim, cfg.Damage, f);
                     f.Cool = cfg.Period;
                 }
                 return;
@@ -510,59 +541,7 @@ public sealed partial class Valley
             return;
         Damage(b, f.Role == Role.Breaker && b.Kind is Kind.Wall or Kind.Gate or Kind.Tower or Kind.Keep or Kind.RockWall ? cfg.Damage * 3 : cfg.Damage);
         if (b.Kind == Kind.Fire)
-        {
-            S.Alert = Hz;
             S.LastWarning = f.Tile;
-        }
         f.Cool = cfg.Period;
-    }
-    bool Charge(Foe f)
-    {
-        if (f.Warning > 0)
-        {
-            if (--f.Warning == 0)
-                f.Charge = 16;
-            return true;
-        }
-        if (f.Charge > 0)
-        {
-            f.Charge--;
-            int x = f.X, y = f.Y;
-            Advance(f, f.ToX, f.ToY, 155);
-            if (Blocked(f.Tile, true))
-            {
-                if (Sites[f.Tile] != null)
-                    Damage(Sites[f.Tile], 30);
-                f.X = x;
-                f.Y = y;
-                f.Charge = 0;
-            }
-            if (H.Room == Place.Valley && Dist(f, H) < 20 * 20)
-            {
-                Hurt(H, 28);
-                f.Charge = 0;
-            }
-            if (f.X == f.ToX && f.Y == f.ToY)
-                f.Charge = 0;
-            if (f.Charge == 0)
-            {
-                f.Stun = 38;
-                f.Next = -1;
-                f.Rage = 110;
-            }
-            return true;
-        }
-        if (f.Rage > 0)
-            f.Rage--;
-        if (f.Rage > 0 || Dist(f, Fire) > 135 * 135)
-            return false;
-        bool hero = H.Room == Place.Valley && H.Hp > 0 && Dist(f, H) < 82 * 82;
-        f.ToX = hero ? H.X : Px(Fire);
-        f.ToY = hero ? H.Y : Py(Fire);
-        f.Warning = 36;
-        f.Walk = 0;
-        Say("Charge ! Écartez-vous puis frappez", 2);
-        Sound("alarme", true);
-        return true;
     }
 }

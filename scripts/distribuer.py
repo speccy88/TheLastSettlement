@@ -6,6 +6,7 @@ from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 from controler import CONTENT, FILENAME, MOD, ROOT, VERSION, digest, require, verify
+from plans import GUIDES, guide
 
 DIST = ROOT / "dist"
 ENTRY = f"{MOD}-{VERSION}"
@@ -13,8 +14,11 @@ SOURCES = [
     ".editorconfig",
     ".gitignore",
     "Jouer.command",
+    "Play.command",
     "README.md",
     "README.en.md",
+    "Guides/premier-soir.svg",
+    "Guides/first-night.svg",
     "TESTS.md",
     "TheLastSettlement.csproj",
     "TheLastSettlementMod.cs",
@@ -57,12 +61,12 @@ def write_release(output, files):
             require(src.is_file() and not src.is_symlink() and src.resolve().is_relative_to(ROOT), name)
             require(not set(Path(name).parts) & {".triforge", "obj", "bin", "__pycache__"}, name)
             payload = src.read_bytes()
-            if src.suffix not in (".wav", ".png", ".tfmod"):
+            if src.suffix not in (".wav", ".ogg", ".png", ".tfmod"):
                 require(
                     str(Path.home()).encode() not in payload and str(ROOT).encode() not in payload,
                     "Chemin privé dans " + name,
                 )
-            entry = ZipInfo(f"{MOD}/{name}", (2026, 12, 30, 0, 0, 0))
+            entry = ZipInfo(f"{MOD}/{name}", (2026, 12, 31, 0, 0, 0))
             entry.create_system = 3
             mode = 0o755 if name.endswith((".sh", ".command")) else 0o644
             entry.external_attr = (stat.S_IFREG | mode) << 16
@@ -76,6 +80,11 @@ def write_release(output, files):
 
 def main():
     verify(DIST / FILENAME, True)
+    for language, filename in GUIDES.items():
+        require(
+            (ROOT / "Guides" / (filename + ".svg")).read_bytes() == guide(language).encode(),
+            "Actualiser les cartes avec python3 scripts/plans.py",
+        )
     proofs = json.loads((ROOT / "tests" / "resultats.json").read_text())
     require(
         proofs.get("sha256") == digest((DIST / FILENAME).read_bytes()),
@@ -87,8 +96,7 @@ def main():
     write_release(source_archive, sources)
     write_release(suite_archive, sources | {"dist/" + FILENAME})
     text = "".join(
-        f"{digest(p.read_bytes())}  {p.name}\n"
-        for p in [DIST / FILENAME, source_archive, suite_archive]
+        f"{digest(p.read_bytes())}  {p.name}\n" for p in [DIST / FILENAME, source_archive, suite_archive]
     )
     (DIST / "SHA256SUMS.txt").write_text(text)
 

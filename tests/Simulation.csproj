@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Source/Rendu/Toile.cs" Link="Art/Toile.cs"/>
+    <Compile Include="../Source/Rendu/Impacts.cs" Link="Art/Impacts.cs"/>
     <Compile Include="../Source/Rendu/Frontispice.cs" Link="Art/Frontispice.cs"/>
     <Compile Include="../Source/Colonie/*.cs" Link="Colonie/%(Filename)%(Extension)"/>
     <None Include="../Content/campagne.json" Link="campagne.json" CopyToOutputDirectory="PreserveNewest"/>

@@ -5,6 +5,41 @@ public sealed partial class Valley
 {
     public readonly Rules Rules;
     public readonly State S;
+    // A checkpoint has no reference back to the live colony. A second attempt must
+    // get the same orders, cargo, seed and raid as the first one.
+    public State DawnSnapshot()
+    {
+        if (S.Clock != 0 || S.Result != Result.Running || Hearth.Hp <= 0)
+            throw new InvalidOperationException("Checkpoint outside dawn");
+        return Copy(S);
+    }
+    static State Copy(State state) =>
+        System.Text.Json.JsonSerializer.Deserialize<State>(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(state));
+    public bool CanRetry(State dawn) => dawn is { Clock: 0, Result: Result.Running }
+        && S.Result == Result.Lost && S.Version == dawn.Version && S.Seed == dawn.Seed
+        && S.Day == dawn.Day && S.Campaign == dawn.Campaign && dawn.Tick <= S.Tick
+        && dawn.Sites?.Any(b => b.Kind == Kind.Fire && b.Tile == Fire && b.Hp > 0) == true;
+    public State Retry(State dawn)
+    {
+        if (!CanRetry(dawn))
+            return null;
+        var state = Copy(dawn);
+        state.Effects = S.Effects;
+        state.Alarms = S.Alarms;
+        return state;
+    }
+    // La langue appartient au profil. Les règles, les identifiants et les cartes restent communs.
+    public bool English
+    {
+        get; set;
+    }
+    public string L(string fr, string en) => English && !string.IsNullOrEmpty(en) ? en : fr;
+    public string NameOf(Blueprint plan) => L(plan.Name, plan.EnglishName);
+    public string NameOf(Kind kind) => NameOf(Rules.Buildings[kind]);
+    public string NameOf(Role role) => role == Role.Watcher ? L("Sentinelle", "Sentinel")
+        : L(Rules.Enemies[role].Name, Rules.Enemies[role].EnglishName);
+    public string DisplayName(Worker worker) => worker.Task is Errand.Returning or Errand.Caravan
+        ? L("Convoi", "Caravan") : worker.Name;
     public Hero H => S.Hero;
     public Site Hearth => Sites[Fire];
     public Phase Phase => S.Clock < Rules.DaySeconds * Hz ? Phase.Day : S.Clock < NightStart ? Phase.Dusk : Phase.Night;
@@ -37,20 +72,41 @@ public sealed partial class Valley
     public void Say(string msg, int seconds = 3)
     {
         S.Hint = msg;
+        S.HintEnglish = English;
         S.HintLife = seconds * Hz;
         Trace?.Invoke(msg);
     }
-    public void Sound(string cue, bool alert = false) => Audio?.Invoke(cue, alert);
-    public static string Label(Item item) => item switch { Item.Wood => "bois", Item.Stone => "pierre", Item.Food => "vivres", Item.Ruby => "rubis", Item.Fuel => "bûche", _ => "rien" };
-    public static string Label(Job job) => job switch { Job.Wood => "Bûcheron", Job.Stone => "Carrier", Job.Food => "Cueillette", Job.Build => "Bâtisseur", _ => "Garde" };
-    public static string Label(Order o) => o switch { Order.Work => "Au travail", Order.Recall => "Rappel au foyer", _ => "Aux postes" };
-    public static string Side(string s) => s switch { "S" => "Sud", "W" => "Ouest", "E" => "Est", _ => "Nord" };
+    // Several arrows, breaches or blows can land together. Playing identical
+    // samples in sync raises the peak without adding another audible detail.
+    // Only world events are grouped. Orders can be repeated while time is paused.
+    readonly HashSet<string> heard = new(StringComparer.Ordinal);
+    int heardTick = -1;
+    public void Sound(string cue, bool alert = false)
+    {
+        if (Audio == null)
+            return;
+        if (cue is "impact" or "tir" or "alarme" or "charge" or "bois" or "fini")
+        {
+            if (heardTick != S.Tick)
+            {
+                heardTick = S.Tick;
+                heard.Clear();
+            }
+            if (!heard.Add(cue))
+                return;
+        }
+        Audio(cue, alert);
+    }
+    public string Label(Item item) => item switch { Item.Wood => L("bois", "Wood"), Item.Stone => L("pierre", "Stone"), Item.Food => L("vivres", "Food"), Item.Ruby => L("rubis", "Rubies"), Item.Fuel => L("bûche", "Log"), _ => L("rien", "None") };
+    public string Label(Job job) => job switch { Job.Wood => L("Bûcheron", "Woodcutter"), Job.Stone => L("Carrier", "Miner"), Job.Food => L("Cueillette", "Forager"), Job.Build => L("Bâtisseur", "Builder"), _ => L("Garde", "Guard") };
+    public string Label(Order o) => o switch { Order.Work => L("Au travail", "At work"), Order.Recall => L("Rappel au foyer", "Recalled"), _ => L("Aux postes", "Defending posts") };
+    public string Side(string s) => s switch { "S" => L("Sud", "South"), "W" => L("Ouest", "West"), "E" => L("Est", "East"), _ => L("Nord", "North") };
     public Valley(Rules rules, int seed = 731, State restore = null)
     {
         Rules = rules;
         S = restore ?? new State { Seed = seed, Wood = rules.InitialWood, Stone = rules.InitialStone, Food = rules.InitialFood };
         if (S.Version != 1)
-            throw new InvalidDataException("Cette version de sauvegarde est incompatible.");
+            throw new InvalidDataException(L("Cette version de sauvegarde est incompatible.", "This save version is incompatible."));
         if (restore == null)
         {
             H.Id = NewId();

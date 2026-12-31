@@ -327,6 +327,7 @@ static partial class Tests
         CampaignTests();
         RobustnessTests();
         PassageTests();
+        ExperienceTests();
         Console.WriteLine($"Résultat : {passed} réussis, {failed} échecs");
         Environment.ExitCode = failed;
     }

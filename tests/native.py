@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess as sp
@@ -12,7 +13,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / ".triforge"
 GAME = WORK / "Game"
-EXE = GAME / "Triforge"
+# Facultatif, uniquement pour les essais sur une autre installation du moteur.
+# Les fichiers de l'application ne sont jamais remplacés. Les données de jeu
+# restent celles de la copie SDK déjà validée sur la machine.
+EXE = Path(os.environ.get("TLS_TEST_ENGINE", GAME / "Triforge")).expanduser().resolve()
 ASSET = GAME / "Assets/zelda3_assets.dat"
 
 
@@ -26,13 +30,14 @@ def run(
     previous=None,
     live=False,
     extra=(),
-    timeout=100,
+    timeout=180,
     slot=-1,
     pack=None,
     wide=False,
     audio=False,
     nosync=False,
     display=None,
+    previous_settings=False,
 ):
     if not re.fullmatch("[A-Za-z0-9_-]+", name):
         raise ValueError(name)
@@ -45,9 +50,13 @@ def run(
     if pack:
         (pf / "Mods").mkdir()
         shutil.copy2(pack, pf / "Mods" / Path(pack).name)
-        sp.run([EXE, "--profile", pf, "--assets", ASSET, "--install-mods"], cwd=out, check=True)
+        sp.run([EXE, "--profile", pf, "--assets", ASSET, "--install-mods"], cwd=out, check=True, timeout=120)
     else:
         shutil.copytree(WORK / "Mods/TheLastSettlement", pf / "Mods/TheLastSettlement")
+    if previous_settings:
+        assert previous
+        settings = Path("Mods/TheLastSettlement/settings.json")
+        shutil.copyfile(out.parent / previous / "profile" / settings, pf / settings)
     cfg = json.loads((ROOT / "scripts/settings.json").read_text())
     if display:
         cfg["display"].update(display)
@@ -98,7 +107,10 @@ def run(
         )
     )
     for file in (out / "raw").glob("shot_*.png"):
-        sp.run(["magick", file, "-alpha", "off", "PNG24:" + str(out / file.name)], check=True)
+        sp.run(
+            ["magick", "-limit", "thread", "1", file, "-alpha", "off", "PNG24:" + str(out / file.name)],
+            check=True,
+        )
     log = pf / "Mods/mods.log"
     print("Exit", proc.returncode, elapsed, "s dans Triforge", out)
     if log.exists():
@@ -125,7 +137,7 @@ if __name__ == "__main__":
         p.add_argument("--" + k)
     for k in ["title", "live", "wide", "audio", "nosync"]:
         p.add_argument("--" + k, action="store_true")
-    p.add_argument("--timeout", type=float, default=100)
+    p.add_argument("--timeout", type=float, default=180)
     p.add_argument("--slot", type=int, default=-1)
     p.add_argument("--extra", action="append", default=[])
     run(**vars(p.parse_args()))

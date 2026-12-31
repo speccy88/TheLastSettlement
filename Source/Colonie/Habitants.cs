@@ -15,20 +15,42 @@ public sealed partial class Valley
     {
         if (!a.Hired)
             return;
+        if (a.Job == job && a.Intro == 0)
+        {
+            Say($"{a.Name} • {Label(job)}");
+            return;
+        }
         Release(a);
         a.Intro = 0;
+        a.AssignedTower = 0;
         a.Job = job;
         Say($"{a.Name} • {Label(job)}");
     }
+    public Worker Watchman(Site tower) => S.People.Find(a => a.Tower == tower.Id || a.AssignedTower == tower.Id);
+    public bool PostGuard(Worker a, Site tower)
+    {
+        if (tower is not { Live: true, Kind: Kind.Tower } || Sites[tower.Tile] != tower || a == null || !a.Hired ||
+            a.Away || a.Wound > 0 || !S.People.Contains(a) || Watchman(tower) != null || !Reach(a, tower.Tile))
+            return false;
+        Release(a);
+        a.Intro = 0;
+        a.Job = Job.Guard;
+        a.AssignedTower = tower.Id;
+        Say(a.Name + (S.Order == Order.Recall ? L(" • En attente de la fin du rappel", " • Waiting for recall to end")
+            : a.Cargo != Item.None ? L(" • Rejoint la tour après livraison", " • Will take watch after delivery")
+            : L(" • En route vers la tour", " • Heading to the tower")));
+        return true;
+    }
     public void Bell(Order order)
     {
-        S.Order = order;
         foreach (var a in S.People.Where(a => a.Hired))
         {
-            Release(a);
+            if (order != S.Order || a.Intro != 0)
+                Release(a);
             a.Intro = 0;
         }
-        Say($"{Label(order)}" + (Isolated > 0 && !Open ? $" • {Isolated} à l’est" : ""));
+        S.Order = order;
+        Say($"{Label(order)}" + (Isolated > 0 && !Open ? L($" • {Isolated} à l’est", $" • {Isolated} on the east bank") : ""));
         Sound("cloche", true);
     }
     public void Drop(Carrier a)
@@ -70,14 +92,16 @@ public sealed partial class Valley
                 S.Today.Supplies++;
                 break;
         }
+        if (a.Cargo != Item.Fuel)
+            Pulse(Effect.Delivery, a, a.Count, a.Cargo);
         if (a is Worker { Task: Errand.Caravan })
         {
             S.Convoys++;
-            Say($"Convoi arrivé • +{a.Count} bois");
+            Say(L($"Convoi arrivé • +{a.Count} bois", $"Caravan arrived • +{a.Count} Wood"));
         }
         if (a == H)
         {
-            Say($"Livraison • +{a.Count} {Label(a.Cargo)}", 2);
+            Say(L($"Livraison • +{a.Count} {Label(a.Cargo)}", $"Delivered • +{a.Count} {Label(a.Cargo)}"), 2);
             Sound("fini");
         }
         if (a.Cargo != Item.Fuel)
@@ -109,10 +133,14 @@ public sealed partial class Valley
         if (a == H)
         {
             Stop();
-            Say($"{a.Count} {Label(a.Cargo)} • déposer à la réserve");
+            Say(DeliveryTip(a));
             Sound("bois");
         }
     }
+    public int DropOff(Carrier a) => a.Cargo == Item.Fuel ? Fire : StoreAt;
+    public string DeliveryTip(Carrier a) => $"{a.Count} {Label(a.Cargo)}   •   " + (DropOff(a) == Depot
+        ? L("Apportez à la réserve", "Take to the storehouse")
+        : L("Apportez au foyer", "Take to the fire"));
     void Supper()
     {
         S.Supper = true;
@@ -132,7 +160,7 @@ public sealed partial class Valley
             }
         }
         S.Today.Missing = need;
-        Say(need > 0 ? $"Manque de vivres • {need} à jeun" : "Crépuscule • dernière cloche avant l’assaut", 5);
+        Say(need > 0 ? L($"Manque de vivres • {need} à jeun", $"Food shortage • {need} hungry") : L("Crépuscule • dernière cloche avant l’assaut", "Dusk • Last bell before the siege"), 5);
         Sound("cloche", true);
     }
     public int Readiness(Worker a) => Math.Max(55, 100 - a.RationDebt * 12);
@@ -150,7 +178,7 @@ public sealed partial class Valley
             if (--a.Wound == 0)
             {
                 a.Hp = 36;
-                Say($"{a.Name} reprend son poste");
+                Say(L($"{a.Name} reprend son poste", $"{DisplayName(a)} is back on duty"));
             }
             return;
         }
@@ -191,7 +219,7 @@ public sealed partial class Valley
                 return;
             }
             a.Task = Errand.Resident;
-            Say($"{a.Name} s’installe • {Residents} vivres au soir");
+            Say(L($"{a.Name} s’installe • {Residents} vivres au soir", $"{a.Name} moved in • {Residents} Food at dusk"));
         }
         if (a.Task == Errand.Returning)
         {

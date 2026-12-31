@@ -8,12 +8,31 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 MOD = "TheLastSettlement"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 FILENAME = f"{MOD}-{VERSION}.tfmod"
 CONTENT = {f"Content/{f}.json" for f in ("assemblages", "campagne", "equilibre", "motifs")}
 CONTENT |= {
     f"Content/sons/{f}.wav"
-    for f in ("alarme", "aube", "bois", "cloche", "fini", "impact", "lame", "tir")
+    for f in (
+        "alarme",
+        "aube",
+        "bois",
+        "cloche",
+        "fini",
+        "impact",
+        "lame",
+        "tir",
+        "bouclier",
+        "parade",
+        "charge",
+        "pas",
+        "page",
+        "piece",
+    )
+}
+CONTENT |= {
+    f"Content/sons/{f}.ogg"
+    for f in ("saule", "remparts", "siege", "bosquet", "rive", "braises", "grotte", "veille")
 }
 PICTURES = {"package/banner.png", "package/icon.png"}
 FILES = {MOD + ".dll", MOD + ".pdb"} | CONTENT | PICTURES
@@ -53,6 +72,8 @@ def verify(path, sources=False):
                 json.loads(payload)
             if name.endswith(".wav"):
                 require(payload[:4] == b"RIFF" and payload[8:12] == b"WAVE", "Son invalide")
+            if name.endswith(".ogg"):
+                require(payload[:4] == b"OggS" and b"vorbis" in payload[:64], "Boucle invalide")
             if name in PICTURES:
                 require(payload.startswith(b"\x89PNG\r\n\x1a\n"), "Image invalide")
             if sources and name in CONTENT | PICTURES:

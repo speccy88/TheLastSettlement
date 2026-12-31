@@ -52,15 +52,15 @@ public enum Target
 {
     None, Site, Worker, Resource, Bag, Point, Leave, Door, Chest, Lever, Bed, Seal
 }
-public readonly record struct Choice(Target Type, int Id, int Tile, string Label);
-public readonly record struct Intent(int Dx = 0, int Dy = 0, bool Hit = false, bool Shield = false);
-public record Blueprint(string Name, int Wood, int Stone, int Seconds, int Life, int Width, int Height);
-public record Creature(string Name, int Life, int Speed, int Damage, int Period);
+public readonly record struct Choice(Target Type, int Id, int Tile, string Label, bool Multiple = false);
+public readonly record struct Intent(int Dx = 0, int Dy = 0, bool Hit = false, bool Shield = false, bool Pressed = false);
+public record Blueprint(string Name, int Wood, int Stone, int Seconds, int Life, int Width, int Height, string EnglishName = null);
+public record Creature(string Name, int Life, int Speed, int Damage, int Period, string EnglishName = null);
 public enum Mill
 {
     Off, Timber, Flour
 }
-public record Chapter(string Name, string[] Waves);
+public record Chapter(string Name, string[] Waves, string EnglishName = null);
 public sealed class Rules
 {
     public int DaySeconds
@@ -335,6 +335,21 @@ public class Carrier : Body
 }
 public sealed class Hero : Carrier
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ParryWindow
+    {
+        get; set;
+    }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ParryRest
+    {
+        get; set;
+    }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int QueuedStrike
+    {
+        get; set;
+    }
     public int Down
     {
         get; set;
@@ -391,6 +406,12 @@ public sealed class Worker : Carrier
     {
         get; set;
     }
+    // A manual posting survives recall and dawn. Tower is the current post.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int AssignedTower
+    {
+        get; set;
+    }
     public int Tower
     {
         get; set;
@@ -427,6 +448,16 @@ public sealed class Worker : Carrier
 }
 public sealed class Foe : Body
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RushX
+    {
+        get; set;
+    }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RushY
+    {
+        get; set;
+    }
     public Role Role
     {
         get; set;
@@ -685,6 +716,11 @@ public sealed class State
         get; set;
     }
     public bool Supper
+    {
+        get; set;
+    }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HintEnglish
     {
         get; set;
     }

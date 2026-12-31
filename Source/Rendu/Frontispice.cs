@@ -3,7 +3,7 @@ using static TheLastSettlement.Rendu.Toile;
 namespace TheLastSettlement.Rendu;
 
 /// <summary>Illustration du val et lettrage pixel par pixel, sans atlas ni police externe.</summary>
-public static class Frontispice
+public static partial class Frontispice
 {
     static readonly uint Nuit = C(0x0d152b), Lointain = C(0x24254a), Cuivre = C(0x9c4734), Or = C(0xffc85c), Lueur = C(0xffeea2);
     static void Pin(Toile t, int x, int y, int h, uint dark, uint light)

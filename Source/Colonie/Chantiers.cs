@@ -19,6 +19,13 @@ public sealed partial class Valley
     public int Reserved(Item item) => S.Sites.Where(b => !b.Done).Sum(b => item == Item.Wood ? Rules.Buildings[b.Kind].Wood - b.UsedWood : Rules.Buildings[b.Kind].Stone - b.UsedStone);
     public bool Occupied(int t) => H.Room == Place.Valley && Overlaps(t, H) || S.People.Any(a => !a.Away && Overlaps(t, a)) ||
         S.Foes.Any(a => a.Room == Place.Valley && !a.Flying && Overlaps(t, a)) || S.Bags.Any(b => b.Tile == t);
+    public Worker CrossingSite(Kind k, int t)
+    {
+        foreach (int q in Foot(k, t))
+            if (S.People.Find(a => !a.Away && Overlaps(q, a)) is Worker actor)
+                return actor;
+        return null;
+    }
     static bool Overlaps(int t, Body a)
     {
         int x = Px(t), y = Py(t);
@@ -30,40 +37,51 @@ public sealed partial class Valley
         if (lockReason != "")
             return lockReason;
         if (t < 0)
-            return "Hors du val";
+            return L("Hors du val", "Outside the valley");
         var cfg = Rules.Buildings[k];
         if (k == Kind.Bridge && t != Bridge)
-            return "Placer sur les planches de la rive ouest";
+            return L("Placer sur les planches de la rive ouest", "Place on the planks on the west bank");
         var cells = Foot(k, t).ToArray();
         foreach (int q in cells)
         {
             if (q < 0 || X(q) is <= 0 or >= 63 || Y(q) is <= 0 or >= 63)
-                return "Laisser libres les voies d’arrivée";
+                return L("Laisser libres les voies d’arrivée", "Keep entry paths clear");
             if (Sites[q] != null)
-                return Sites[q].Ruin ? "Récupérer les débris" : "Terrain déjà occupé";
+                return Sites[q].Ruin ? L("Récupérer les débris", "Salvage debris") : L("Terrain déjà occupé", "Space occupied");
             if (k != Kind.Bridge && Water(q))
-                return "Terrain inondé";
+                return L("Terrain inondé", "Flooded ground");
             if (Nodes[q]?.Left > 0)
-                return "Récolter d’abord";
+                return L("Récolter d’abord", "Harvest this first");
             if (Points.ContainsKey(q) || Points.ContainsKey(q - 64))
-                return "Accès d’expédition";
+                return L("Accès d’expédition", "Expedition entrance");
             if (Occupied(q))
-                return "Personne ou charge sur place";
+                return L("Personne ou charge sur place", "Someone or something is in the way");
             if (S.Sites.Any(b => !b.Ruin && NeedsDoor(b.Kind) && Entry(b.Kind, b.Tile) == q))
-                return "Laisser le seuil libre";
+                return L("Laisser le seuil libre", "Keep the doorway clear");
             if (q == Bridge - 1 || q == Bridge + 4 || q == Bridge + 63 || q == Bridge + 68)
-                return "Accès au pont";
+                return L("Accès au pont", "Bridge approach");
         }
         if (k == Kind.Mill && !cells.Any(c => Water(c + 1) || Water(c - 1)))
-            return "Le moulin doit toucher une berge";
+            return L("Le moulin doit toucher une berge", "Build the mill on a riverbank");
         if (NeedsDoor(k) && (Blocked(Entry(k, t)) || Y(t) >= 62))
-            return "Entrée obstruée";
+            return L("Entrée obstruée", "Entrance blocked");
         if (k != Kind.Bridge && !Connected(k, t, cells))
-            return "Risque d’enfermement • prévoir une porte";
+            return L("Risque d’enfermement • prévoir une porte", "No way out • Add a gate");
         if (S.Wood < cfg.Wood || S.Stone < cfg.Stone)
-            return "Matériaux insuffisants";
+            return Shortfall(cfg);
         return "";
     }
+    public string Shortfall(Blueprint cfg)
+    {
+        int wood = Math.Max(0, cfg.Wood - S.Wood), stone = Math.Max(0, cfg.Stone - S.Stone);
+        if (wood + stone == 0)
+            return "";
+        return L("Il manque ", "Need ") + Materials(wood, stone);
+    }
+    public string Materials(int wood, int stone) =>
+        (wood > 0 ? L($"{wood} bois", $"{wood} wood") : "")
+        + (wood > 0 && stone > 0 ? L(" et ", " and ") : "")
+        + (stone > 0 ? L(stone == 1 ? "1 pierre" : $"{stone} pierres", $"{stone} stone") : "");
     // Une porte, même verrouillée, reste ouvrable. Les accès permanents et chaque personne
     // doivent garder un itinéraire vers un lieu sûr sur leur rive.
     bool Connected(Kind kind, int tile, int[] cells)
@@ -130,7 +148,17 @@ public sealed partial class Valley
         S.Stone -= cfg.Stone;
         var b = Add(k, tile, 1, false);
         Changed();
-        Say($"{cfg.Name} • matériaux réservés", 2);
+        // An explicit order takes priority over routine repairs. Do not
+        // interrupt another build or leave a burning hearth unattended.
+        if (!S.People.Any(a => a.Hired && !a.Away && a.Job == Job.Build && a.Target < 0 && a.Wound == 0 && Reach(a, tile)))
+        {
+            var builder = S.People.Where(a => a.Hired && !a.Away && a.Wound == 0 && a.Job == Job.Build &&
+                a.Target >= 0 && Sites[a.Target] is { Done: true, Kind: not Kind.Fire } && Reach(a, tile))
+                .MinBy(a => Distance(a.Tile, tile));
+            if (builder != null)
+                Release(builder);
+        }
+        Say(L($"{NameOf(cfg)} • matériaux réservés", $"{NameOf(cfg)} • Materials reserved"), 2);
         Sound("bois");
         return b;
     }
@@ -148,6 +176,7 @@ public sealed partial class Valley
         if (b.Progress < full)
             return;
         b.Done = true;
+        Cues.Add(new(Effect.Build, Px(b.Tile), Py(b.Tile), Place.Valley, S.Tick));
         b.Hp = Math.Min(b.Hp, cfg.Life);
         if (b.Kind == Kind.Bridge)
         {
@@ -159,7 +188,7 @@ public sealed partial class Valley
             S.Mill = Mill.Timber;
         ReleaseSite(b);
         Changed();
-        Say($"{cfg.Name} • travaux terminés");
+        Say(L($"{NameOf(cfg)} • travaux terminés", $"{NameOf(cfg)} • Construction complete"));
         Sound("fini");
     }
     void ReleaseSite(Site b)
@@ -183,7 +212,8 @@ public sealed partial class Valley
         ReleaseSite(b);
         S.Sites.Remove(b);
         Changed();
-        Say($"Annulé • {w} bois et {s} pierres libérés");
+        Say(w + s == 0 ? L("Annulé • Matériaux déjà utilisés", "Canceled • All materials already used")
+            : L("Annulé • Retour en stock   ", "Canceled • Refunded   ") + Materials(w, s));
     }
     public void Salvage(Site b)
     {
@@ -192,13 +222,13 @@ public sealed partial class Valley
         bool permanent = b.Kind is Kind.Hall or Kind.Store;
         if (permanent && Foot(b.Kind, b.Tile).Any(Occupied))
         {
-            Say("Libérez la ruine pour reconstruire");
+            Say(L("Libérez la ruine pour reconstruire", "Clear the ruins to rebuild"));
             return;
         }
         int value = permanent || b.UsedWood == 0 ? 0 : Math.Max(1, b.UsedWood / 2);
         if (value > 0 && H.Cargo != Item.None)
         {
-            Say("Libérez vos bras pour récupérer le bois");
+            Say(L("Libérez vos bras pour récupérer le bois", "Free your hands to salvage Wood"));
             return;
         }
         if (value > 0)
@@ -215,7 +245,7 @@ public sealed partial class Valley
         else
             S.Sites.Remove(b);
         Changed();
-        Say(permanent ? "Bois réemployé • reconstruction lancée" : value > 0 ? "Bois récupéré • à rapporter au dépôt" : "Débris dégagés");
+        Say(permanent ? L("Bois réemployé • reconstruction lancée", "Wood reused • Rebuilding") : value > 0 ? L("Bois récupéré • à rapporter au dépôt", "Wood salvaged • Return to the Storehouse") : L("Débris dégagés", "Debris cleared"));
     }
     public void Repair(Site b, int units)
     {
@@ -230,7 +260,7 @@ public sealed partial class Valley
             if (b.Hp >= Max(b))
             {
                 b.RepairTicks = 0;
-                Say($"{Rules.Buildings[b.Kind].Name} • en état");
+                Say(L($"{NameOf(b.Kind)} • en état", $"{NameOf(b.Kind)} • Fully repaired"));
                 if (H.Work == Work.Repair && H.Focus == b.Tile)
                     Stop();
             }
@@ -242,6 +272,13 @@ public sealed partial class Valley
             return;
         int before = b.Hp;
         b.Hp = Math.Max(0, b.Hp - hit);
+        if (hit > 0)
+            Cues.Add(new(b.Hp == 0 ? Effect.Breach : Effect.Hurt, Px(b.Tile), Py(b.Tile), Place.Valley, S.Tick, before - b.Hp));
+        if (b.Kind == Kind.Fire && hit > 0)
+        {
+            S.Alert = 2 * Hz;
+            S.LastWarning = Fire;
+        }
         if (b.Hp / 24 != before / 24)
             maps.Clear();
         if (b.Hp > 0)
@@ -261,9 +298,12 @@ public sealed partial class Valley
         }
         if (b.Kind == Kind.Fire)
             S.Result = Result.Lost;
+        if (b.Kind == Kind.Tower)
+            foreach (var worker in S.People.Where(a => a.AssignedTower == b.Id))
+                worker.AssignedTower = 0;
         ReleaseSite(b);
         Changed();
-        Say($"Brèche ouverte • {Rules.Buildings[b.Kind].Name}");
+        Say(L($"Brèche ouverte • {NameOf(b.Kind)}", $"Breach • {NameOf(b.Kind)}"));
         Sound("alarme", true);
     }
     public void Gate(Site b)
@@ -272,12 +312,12 @@ public sealed partial class Valley
             return;
         if (!b.Locked && Occupied(b.Tile))
         {
-            Say("Quelqu’un est dans le passage");
+            Say(L("Quelqu’un est dans le passage", "Someone is in the way"));
             return;
         }
         b.Locked = !b.Locked;
         Changed();
-        Say(b.Locked ? "Porte verrouillée" : "Porte ouverte aux alliés");
+        Say(b.Locked ? L("Porte verrouillée", "Gate locked") : L("Porte ouverte aux alliés", "Gate open to allies"));
     }
     public int Isolated => S.People.Count(p => OnSide(p.Tile)) + (H.Room == Place.Valley && OnSide(H.Tile) ? 1 : 0);
     // Le centre d’une unité peut être sur la berge tandis que ses pieds touchent encore le bois.
@@ -295,18 +335,18 @@ public sealed partial class Valley
         if (S.Closing)
         {
             S.Closing = false;
-            Say("Levage annulé");
+            Say(L("Levage annulé", "Bridge lift canceled"));
             return;
         }
         if (!S.Raised && Crossing)
         {
             S.Closing = true;
-            Say("Passage occupé • levage en attente");
+            Say(L("Passage occupé • levage en attente", "Waiting for the bridge to clear"));
             return;
         }
         S.Raised = !S.Raised;
         Changed();
-        Say(S.Raised ? "Pont relevé" : "Descente du tablier");
+        Say(S.Raised ? L("Pont relevé", "Bridge raised") : L("Descente du tablier", "Lowering the bridge"));
         Sound("bois");
         if (S.Raised)
             Redirect();
@@ -324,7 +364,7 @@ public sealed partial class Valley
         else if (S.Lift > 0 && --S.Lift == 0)
         {
             Changed();
-            Say("Route du hameau rouverte");
+            Say(L("Route du hameau rouverte", "Road to the hamlet reopened"));
             Sound("fini");
         }
     }
@@ -336,6 +376,6 @@ public sealed partial class Valley
         var a = Recruit("Convoi", 5, Job.Wood, Blocked(departure) ? Id(54, 31) : departure, Errand.Caravan);
         a.Cargo = Item.Wood;
         a.Count = Rules.ConvoyWood;
-        Say("Le convoi a quitté le hameau");
+        Say(L("Le convoi a quitté le hameau", "The caravan has left the hamlet"));
     }
 }

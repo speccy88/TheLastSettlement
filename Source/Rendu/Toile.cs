@@ -89,7 +89,7 @@ public sealed partial class Toile
             Box(x - dx, y + j, dx * 2 + 1, 1, p, alpha);
         }
     }
-    public void Draw(Toile o, int x, int y, int alpha = 256, bool flip = false)
+    public void Draw(Toile o, int x, int y, int alpha = 256, bool flip = false, byte[] reveal = null)
     {
         if (o == null || x >= W || y >= H || x + o.W <= 0 || y + o.H <= 0)
             return;
@@ -102,7 +102,8 @@ public sealed partial class Toile
                 uint px = o.Data[a + (flip ? o.W - 1 - i : i)];
                 if (px < 0x80000000)
                     continue;
-                Data[b + i] = alpha == 256 ? px : Mix(Data[b + i], px, alpha);
+                int opacity = reveal == null ? alpha : Math.Min(alpha, 256 - reveal[b + i]);
+                Data[b + i] = opacity == 256 ? px : Mix(Data[b + i], px, opacity);
             }
         }
     }

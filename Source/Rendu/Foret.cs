@@ -202,7 +202,7 @@ public sealed partial class Paysage
                     p = Mix(p, C(0xa9f4ed), 150);
                 P.Dot(x, y, p);
             }
-            foreach (int s in new[] { -1, 1 })
+            for (int s = -1; s <= 1; s += 2)
             {
                 int x = s == -1 ? a : b;
                 for (int k = -5; k <= 4; k++)

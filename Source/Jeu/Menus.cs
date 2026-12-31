@@ -13,65 +13,54 @@ public sealed partial class TheLastSettlementMod
         List<(string, Action)> result = [];
         void Add(string text, Action execute) => result.Add((text, execute));
         void Close() => Show(Page.None);
-        void Continue()
-        {
-            v.Resume();
-            Close();
-            Save();
-        }
         header = "";
         desc = "";
-        if (S.Result != Result.Running && menu != Page.Restart)
+        if (S.Result != Result.Running && menu is not (Page.Restart or Page.Retry))
         {
-            var d = S.Today;
             header = S.Result switch
             {
-                Result.Lost => "Le feu s’est éteint",
-                Result.Five => "Cinq nuits • victoire",
-                Result.Won => "Le val est libre",
-                _ => $"Aube du jour {S.Day + 1}"
+                Result.Lost => L("Le feu s’est éteint", "The fire went out"),
+                Result.Five => L("Cinq nuits • victoire", "Victory • Five nights survived"),
+                Result.Won => L("Le val est libre", "The valley is free"),
+                _ => L($"Aube du jour {S.Day + 1}", $"Dawn of Day {S.Day + 1}")
             };
-            desc = (S.Result == Result.Won ? "La source est scellée. Le feu du val brûle encore.\n" : S.Result == Result.Five ? "Le chef est tombé. Le village a tenu.\n" : S.Result == Result.Lost ? $"Le foyer a cédé pendant la nuit {S.Day}.\n" : $"Nuit {S.Day} repoussée • foyer {v.Hearth.Hp}/{rules.Hearth}\n") +
-            $"{d.Kills} ennemis vaincus    {d.Wounds} blessures    {d.Saved} secours\n" +
-            $"{d.Fallen} ouvrages perdus    {d.Damaged} à réparer\n" +
-            $"Livré   {d.Wood} bois    {d.Stone} pierres    {d.Food} vivres\n" +
-            $"{d.Meals} repas servis    {d.Missing} à jeun    •    Partie enregistrée";
             if (S.Result == Result.Five)
-                Add("Poursuivre • campagne de 30 jours", () => { v.ContinueCampaign(); Close(); Save(); });
+                Add(L("Poursuivre • campagne de 30 jours", "Continue to Day 30"), NextDay);
+            if (v.CanRetry(dawn))
+                Add(L($"Réessayer le jour {S.Day}", $"Retry Day {S.Day}"), () => Show(Page.Retry));
             if (S.Result == Result.Morning)
-            {
-                if (S.Day == 15)
-                    desc += "\nPlan du bastion obtenu • disponible au jour 20";
-                Add("Reprendre les travaux", Continue);
-            }
+                Add(L("Reprendre les travaux", "Resume work"), NextDay);
             else
-                Add("Rejouer les cinq nuits", () => Show(Page.Restart));
+                Add(L("Rejouer les cinq nuits", "Replay the five nights"), () => Show(Page.Restart));
+            Add(L("Retour au titre", "Return to title"), ReturnToTitle);
             return result;
         }
         switch (menu)
         {
             case Page.Pause:
-                header = "Conseil du village";
-                desc = $"Jour {S.Day}   •   Temps suspendu   •   Graine {S.Seed}";
-                Add("Retour au val", () => { planned = false; Close(); });
-                Add("Planifier à l’arrêt", () => { planned = true; Show(Page.Wheel); });
+                header = L("Conseil du village", "Village council");
+                desc = L($"Jour {S.Day}   •   Temps suspendu   •   Graine {S.Seed}", $"Day {S.Day}   •   Paused   •   Seed {S.Seed}");
+                Add(L("Retour au val", "Back to the valley"), () => { planned = false; Close(); });
+                Add(L("Planifier à l’arrêt", "Pause and plan"), () => { planned = true; Show(Page.Wheel); });
                 if (S.Campaign)
-                    Add("Ateliers et fortifications", () => Show(Page.Plans));
-                Add("Carte des expéditions", () => Show(Page.Map));
-                Add("Sac et objectifs", () => Show(Page.Inventory));
-                Add("Guide et commandes", () => Show(Page.Help));
-                Add("Réglage des sons", () => Show(Page.Options));
-                Add("Sauvegarder", () => { Save(); v.Say("Partie sauvegardée"); Close(); });
-                Add("Nouvelle colonie", () => Show(Page.Restart));
+                    Add(L("Ateliers et fortifications", "Workshops and defenses"), () => Show(Page.Plans));
+                Add(L("Carte des expéditions", "Expedition map"), () => Show(Page.Map));
+                Add(L("Sac et carnet de route", "Pack and field journal"), () => Show(Page.Inventory));
+                Add(L("Guide et commandes", "Guide and controls"), () => Show(Page.Help));
+                Add(L("Options   •   Langue et son", "Settings   •   Language and audio"), () => Show(Page.Options));
+                Add(L("Play in English", "Jouer en français"), ChangeLanguage);
+                Add(L("Sauvegarder", "Save game"), () => { Save(); v.Say(L("Partie sauvegardée", "Game saved")); Close(); });
+                Add(L("Nouvelle colonie", "New settlement"), () => Show(Page.Restart));
+                Add(L("Sauvegarder et quitter vers le titre", "Save and return to title"), ReturnToTitle);
                 break;
             case Page.Plans:
                 header = v.ChapterName;
-                desc = v.Objective + "\n" + $"Réserve   {S.Wood} bois    {S.Stone} pierres";
+                desc = v.Objective + "\n" + L($"Réserve   {S.Wood} bois    {S.Stone} pierres", $"Supplies   {S.Wood} Wood    {S.Stone} Stone");
                 foreach (var kind in new[] { Kind.Smithy, Kind.Mill, Kind.RockWall, Kind.Keep })
                 {
                     var cfg = rules.Buildings[kind];
                     string why = v.Locked(kind);
-                    Add(cfg.Name + "   •   " + (why != "" ? why : $"{cfg.Wood} bois, {cfg.Stone} pierres"), () =>
+                    Add(v.NameOf(cfg) + "   •   " + (why != "" ? why : L($"{cfg.Wood} bois, {cfg.Stone} pierres", $"{cfg.Wood} Wood, {cfg.Stone} Stone")), () =>
                     {
                         if (why != "")
                         {
@@ -82,188 +71,244 @@ public sealed partial class TheLastSettlementMod
                         Pick((int)kind);
                     });
                 }
-                Add("Retour", Close);
+                Add(L("Retour", "Back"), Back);
                 break;
             case Page.Party:
-                header = "L’expédition de la source";
-                desc = "Les compagnons vous rejoignent par la trappe.\nLes autres tiennent le village. Le siège continue.";
+                header = L("L’expédition de la source", "Expedition to the source");
+                desc = L("Les compagnons vous rejoignent par la trappe.\nLes autres tiennent le village. Le siège continue.", "Your companions follow you through the hatch.\nEveryone else stays behind to defend the village.");
                 foreach (var a in S.People.Where(a => a.Hired))
                 {
-                    Add(a.Name + "   •   " + Valley.Label(a.Job) + "   •   " + (a.Wound > 0 ? "Blessé" : S.Party.Contains(a.Id) ? "Part avec vous" : "Reste au village"),
+                    Add(a.Name + "   •   " + v.Label(a.Job) + "   •   " + (a.Wound > 0 ? L("Blessé", "Wounded") : S.Party.Contains(a.Id) ? L("Part avec vous", "Joins you") : L("Reste au village", "Stays behind")),
                         () => v.Enlist(a));
                 }
-                Add($"Partir avec {S.Party.Count} {(S.Party.Count < 2 ? "compagnon" : "compagnons")}", () => { v.Depart(); Close(); Save(); });
-                Add("Retour", Close);
+                Add(L($"Partir avec {S.Party.Count} {(S.Party.Count < 2 ? "compagnon" : "compagnons")}", $"Leave with {S.Party.Count} {(S.Party.Count == 1 ? "companion" : "companions")}"), () => { v.Depart(); Close(); Save(); });
+                Add(L("Retour", "Back"), Back);
                 break;
             case Page.Team:
-                header = "Habitants";
-                desc = $"{v.Residents} résidents   •   {v.Beds} lits   •   {v.Residents} vivres au crépuscule";
-                foreach (var p in S.People.Where(a => a.Task is not (Errand.Caravan or Errand.Returning)))
+                header = L("Habitants", "Villagers");
+                desc = L($"{v.Residents} résidents   •   {v.Beds} lits   •   {v.Residents} vivres au crépuscule", $"Villagers   {v.Residents}   •   Beds   {v.Beds}   •   Food at dusk   {v.Residents}");
+                foreach (var p in Roster())
                 {
-                    string j = p.Hired ? Valley.Label(p.Job) : p.Task == Errand.Waiting ? "En attente d’un lit" : "En escorte";
+                    string j = p.Hired ? v.Label(p.Job) : p.Task == Errand.Waiting ? L("En attente d’un lit", "Waiting for a bed") : L("En escorte", "Following you");
                     Add($"{p.Name}    •    {j}" + (p.Wound > 0 ? "    +" : ""), () => { who = p; Show(Page.Person); });
                 }
-                Add("Cloche et ordres", () => Show(Page.Bell));
+                Add(L("Cloche et ordres", "Bell and orders"), () => Show(Page.Bell));
+                Add(L("Retour", "Back"), Back);
+                break;
+            case Page.Post:
+                header = L("Garde de la tour", "Watchtower duty");
+                desc = L("Choisissez un habitant disponible. Il gardera cette tour chaque jour.",
+                    "Choose an available villager. They will return to this tower each day.");
+                foreach (var person in Roster().Where(a => a.Hired && !a.Away && a.Wound == 0 && v.Reach(a, site.Tile)))
+                {
+                    string from = person.Tower > 0 || person.AssignedTower > 0 ? L("Quitte sa tour", "Leaves current tower") : v.Label(person.Job);
+                    Add($"{person.Name}   •   {from}", () =>
+                    {
+                        if (!v.PostGuard(person, site))
+                            v.Say(L("Poste indisponible", "Tower unavailable"));
+                        Close();
+                    });
+                }
+                if (result.Count == 0)
+                    desc = L("Aucun habitant disponible ne peut rejoindre cette tour.", "No available villager can reach this tower.");
+                Add(L("Retour", "Back"), Back);
                 break;
             case Page.Person:
-                header = who.Name + (who.Carpenter ? " • charpentière" : "");
-                desc = who.Wound > 0 ? $"Blessure   •   Reprise dans {who.Wound / Hz + 1} s" :
-                    !who.Hired ? who.Task == Errand.Escort ? "Accompagnez-moi jusqu’au foyer." : "Il me faut un lit. Une maison offre deux places." :
-                    $"{Valley.Label(who.Job)}   •   Rendement {(who.Job == Job.Guard ? v.Readiness(who) : v.Productivity(who))} %   •   Vie {who.Hp}/60\n" +
-                    (who.Cargo != Item.None ? $"Transport   {who.Count} {Valley.Label(who.Cargo)}" : v.Posted(who) ? "En poste à la tour" : $"Ordre collectif   {Valley.Label(S.Order)}");
-                if (who.Wound > 0 && H.Room == Place.Valley && Valley.Dist(who, H) < 32 * 32 && S.Food > 0)
-                    Add("Soigner • 1 ration", () => { S.Food--; who.Hp = 60; who.Wound = 0; Close(); });
+                header = who.Name + (who.Carpenter ? L(" • charpentière", " • Carpenter") : "");
+                desc = who.Wound > 0 ? L($"Blessure   •   Reprise dans {who.Wound / Hz + 1} s", $"Wounded   •   Back in {who.Wound / Hz + 1} s") :
+                    !who.Hired ? who.Task == Errand.Escort ? L("Accompagnez-moi jusqu’au foyer.", "Take me to the fire.") : L("Il me faut un lit. Une maison offre deux places.", "I need a bed. Each house sleeps two.") :
+                    L($"{v.Label(who.Job)}   •   Rendement {(who.Job == Job.Guard ? v.Readiness(who) : v.Productivity(who))} %   •   Vie {who.Hp}/60\n", $"{v.Label(who.Job)}   •   Efficiency {(who.Job == Job.Guard ? v.Readiness(who) : v.Productivity(who))}%   •   HP {who.Hp}/60\n") +
+                    (who.Cargo != Item.None ? L($"Transport   {who.Count} {v.Label(who.Cargo)}", $"Carrying   {who.Count} {v.Label(who.Cargo)}") : v.Posted(who) ? L("En poste à la tour", "On watch in the tower") : L($"Ordre collectif   {v.Label(S.Order)}", $"Village orders   {v.Label(S.Order)}"));
+                string remark = VillagerHint(who);
+                if (remark != "")
+                    desc += "\n" + L($"« {remark} »", $"“{remark}”");
+                if (who.Wound > 0 && !who.Away && H.Room == Place.Valley && Valley.Dist(who, H) < 32 * 32 && S.Food > 0)
+                    Add(L("Soigner • 1 ration", "Heal • 1 ration"), () => { S.Food--; who.Hp = 60; who.Wound = 0; Close(); });
                 if (who.Hired)
                     foreach (Job j in Enum.GetValues<Job>())
-                        Add(Valley.Label(j) + (who.Job == j ? "    • actuel" : ""), () => { v.Assign(who, j); Close(); });
-                Add("Retour", () => Show(Page.Team));
+                        Add(v.Label(j) + (who.Job == j ? L("    • actuel", "    • Current") : ""), () => { v.Assign(who, j); Close(); });
+                if (who.Hired)
+                {
+                    int job = sel - (result.Count - Enum.GetValues<Job>().Length);
+                    desc += "\n" + ((uint)job < Enum.GetValues<Job>().Length ? JobHint((Job)job) : Activity(who));
+                }
+                Add(L("Retour", "Back"), Back);
                 break;
             case Page.Bell:
-                header = "Cloche du val";
-                desc = $"{Valley.Label(S.Order)}    •    {v.Isolated} sur la rive est\n" +
-                    (v.Phase == Phase.Day ? "Les ouvriers rentrent par les chemins ouverts." : $"Menaces   {v.Routes()}");
-                Add("Rappeler au village", () => { v.Bell(Order.Recall); Close(); });
-                Add("Défendre les postes", () => { v.Bell(Order.Defend); Close(); });
-                Add("Reprendre les travaux", () => { v.Bell(Order.Work); Close(); });
+                header = L("Cloche du val", "Village bell");
+                Add(L("Rappeler au village", "Recall workers"), () => { v.Bell(Order.Recall); Close(); });
+                Add(L("Défendre les postes", "Defend your posts"), () => { v.Bell(Order.Defend); Close(); });
+                Add(L("Reprendre les travaux", "Resume work"), () => { v.Bell(Order.Work); Close(); });
                 if (v.Phase == Phase.Day)
-                    Add("Faire venir le crépuscule", () => Show(Page.Skip));
-                Add("Retour", Close);
+                    Add(L("Faire venir le crépuscule", "Skip to dusk"), () => Show(Page.Skip));
+                Add(L("Retour", "Back"), Back);
                 break;
             case Page.Skip:
-                header = "Avancer au crépuscule ?";
-                desc = "Les travaux ne progresseront pas pendant le saut.\n" + $"Repas à servir   {v.Residents}    •    Réserve   {S.Food}";
-                Add("Servir le repas", () => { v.Dusk(); planned = false; Close(); });
-                Add("Rester de jour", Close);
+                header = L("Avancer au crépuscule ?", "Skip to dusk?");
+                desc = L("Les travaux ne progresseront pas pendant le saut.\n", "Work stops while time skips ahead.\n") + L($"Repas à servir   {v.Residents}    •    Réserve   {S.Food}", $"Meals needed   {v.Residents}    •    Food   {S.Food}");
+                Add(L("Servir le repas", "Serve dinner"), () => { v.Dusk(); planned = false; Close(); });
+                Add(L("Rester de jour", "Keep working"), Back);
                 break;
             case Page.Detail:
                 var k = site.Kind;
                 var r = rules.Buildings[k];
-                header = r.Name;
-                desc = site.Done ? $"Structure   {site.Hp}/{v.Max(site)}" : $"Travaux   {site.Progress * 100 / v.Needed(site)} %   •   Reste {r.Wood - site.UsedWood} bois et {r.Stone - site.UsedStone} pierres réservés";
+                header = v.NameOf(r);
+                desc = site.Done ? $"Structure   {site.Hp}/{v.Max(site)}" : L($"Travaux   {site.Progress * 100 / v.Needed(site)} %   •   Reste {r.Wood - site.UsedWood} bois et {r.Stone - site.UsedStone} pierres réservés", $"Progress   {site.Progress * 100 / v.Needed(site)}%   •   Reserved   {r.Wood - site.UsedWood} Wood, {r.Stone - site.UsedStone} Stone");
                 if (!site.Done)
                 {
-                    Add("Aider le chantier", () => { v.Start(Work.Build, site.Tile); Close(); });
+                    Add(L("Aider le chantier", "Help build"), () => { v.Start(Work.Build, site.Tile); Close(); });
                     if (k is not (Kind.Hall or Kind.Store))
-                        Add("Annuler et récupérer le solde", () => { v.Cancel(site); Close(); });
+                        Add(L("Annuler et récupérer le solde", "Cancel and recover unused supplies"), () => { v.Cancel(site); Close(); });
                 }
                 else
                 {
                     if (k == Kind.Hall)
-                        Add("Entrer dans la maison", () => { v.Enter(Place.Hall); Close(); });
+                        Add(L("Entrer dans la maison", "Enter the house"), () => { v.Enter(Place.Hall); Close(); });
                     if (k == Kind.Fire)
-                        Add("Sonner la cloche", () => Show(Page.Bell));
+                        Add(L("Sonner la cloche", "Ring the bell"), () => Show(Page.Bell));
                     if (k == Kind.Gate)
-                        Add(site.Locked ? "Déverrouiller" : "Verrouiller", () => { v.Gate(site); Close(); });
+                        Add(site.Locked ? L("Déverrouiller", "Unlock") : L("Verrouiller", "Lock"), () => { v.Gate(site); Close(); });
                     if (site.Hp < v.Max(site))
-                        Add("Réparer", () => { v.Start(Work.Repair, site.Tile); Close(); });
+                        Add(L("Réparer", "Repair"), () => { v.Start(Work.Repair, site.Tile); Close(); });
                     if (k == Kind.Smithy)
                     {
-                        desc += $"\nÉpée   {v.SwordPower}    •    Bourse   {S.Rubies} rubis";
+                        desc += L($"\nÉpée   {v.SwordPower}    •    Bourse   {S.Rubies} rubis", $"\nSword   {v.SwordPower}    •    Purse   {S.Rubies} Rubies");
                         if (!S.Tempered)
-                            Add($"Tremper l’épée    +{rules.SwordGain}    •    {rules.ForgePrice} rubis", () => { v.Forge(site, true); Close(); });
+                            Add(L($"Tremper l’épée    +{rules.SwordGain}    •    {rules.ForgePrice} rubis", $"Temper sword    +{rules.SwordGain}    •    {rules.ForgePrice} Rubies"), () => { v.Forge(site, true); Close(); });
                         if (!S.Blades)
-                            Add($"Affûter les outils    +1    •    {rules.ForgePrice} rubis", () => { v.Forge(site, false); Close(); });
+                            Add(L($"Affûter les outils    +1    •    {rules.ForgePrice} rubis", $"Sharpen tools    +1    •    {rules.ForgePrice} Rubies"), () => { v.Forge(site, false); Close(); });
                     }
                     if (k == Kind.Mill)
                     {
-                        desc += "\nDébit    " + (S.Mill switch
+                        desc += L("\nDébit    ", "\nWater flow    ") + (S.Mill switch
                         {
-                            Mill.Off => "Fermé",
-                            Mill.Flour => "Meule",
-                            _ => "Scierie"
-                        }) + $"   •   Production cumulée   {S.Milled}";
-                        Add($"Scierie    +{rules.MillYield} par livraison de bois", () => { v.Divert(Mill.Timber); Close(); });
-                        Add($"Meule    +{rules.MillYield} par récolte de vivres", () => { v.Divert(Mill.Flour); Close(); });
-                        Add("Fermer la vanne", () => { v.Divert(Mill.Off); Close(); });
+                            Mill.Off => L("Fermé", "Closed"),
+                            Mill.Flour => L("Meule", "Millstone"),
+                            _ => L("Scierie", "Sawmill")
+                        }) + L($"   •   Production cumulée   {S.Milled}", $"   •   Total output   {S.Milled}");
+                        Add(L($"Scierie    +{rules.MillYield} par livraison de bois", $"Sawmill    +{rules.MillYield} per wood delivery"), () => { v.Divert(Mill.Timber); Close(); });
+                        Add(L($"Meule    +{rules.MillYield} par récolte de vivres", $"Millstone    +{rules.MillYield} per harvest"), () => { v.Divert(Mill.Flour); Close(); });
+                        Add(L("Fermer la vanne", "Close the sluice"), () => { v.Divert(Mill.Off); Close(); });
                     }
                     if (k == Kind.Keep)
-                        desc += $"\nBaliste de garde • force {rules.KeepDamage}, portée {rules.KeepRange / 16} cases";
+                        desc += L($"\nBaliste de garde • force {rules.KeepDamage}, portée {rules.KeepRange / 16} cases", $"\nBallista • {rules.KeepDamage} damage, range {rules.KeepRange / 16} tiles");
                     if (k == Kind.Store)
-                        desc += $"\n{S.Wood} bois    {S.Stone} pierres    {S.Food} vivres";
+                        desc += L($"\n{S.Wood} bois    {S.Stone} pierres    {S.Food} vivres", $"\n{S.Wood} Wood    {S.Stone} Stone    {S.Food} Food");
                     if (k == Kind.Tower)
-                        desc += "\n" + (S.People.Find(a => a.Tower == site.Id)?.Name ?? "Tour vide • affectez un garde");
+                    {
+                        Worker watcher = v.Watchman(site);
+                        desc += "\n" + (watcher == null ? L("Tour vide • affectez un garde", "Empty watchtower • Assign a guard") :
+                            watcher.Name + "   •   " + Activity(watcher));
+                        if (watcher == null)
+                            Add(L("Affecter un garde à cette tour", "Post a guard at this tower"), () => Show(Page.Post));
+                    }
                     if (k == Kind.House)
-                        desc += "\nDeux lits supplémentaires";
+                        desc += L("\nDeux lits supplémentaires", "\nTwo extra beds");
                     if (k == Kind.Farm)
-                        desc += "\nUn cueilleur peut cultiver ce champ.";
-                    Add("Affecter un habitant", () => Show(Page.Team));
+                        desc += L("\nUn cueilleur peut cultiver ce champ.", "\nA gatherer can tend this field.");
+                    Add(L("Affecter un habitant", "Assign a villager"), () => Show(Page.Team));
                 }
-                Add("Retour", Close);
+                Add(L("Retour", "Back"), Back);
                 break;
             case Page.Winch:
-                header = "Lever le tablier ?";
-                desc = $"{v.Isolated} personne(s) resteraient à l’est.\n" + (v.Crossing ? "Le treuil attendra la fin de la traversée." : "Le convoi du matin exige une route ouverte.");
-                Add("Lever le pont", () => { v.Winch(); Close(); });
-                Add("Garder la route ouverte", Close);
+                header = L("Lever le tablier ?", "Raise the drawbridge?");
+                desc = L($"{v.Isolated} personne(s) resteraient à l’est.\n", $"Stranded on the east bank   {v.Isolated}\n") + (v.Crossing ? L("Le treuil attendra la fin de la traversée.", "The winch waits until the bridge is clear.") : L("Le convoi du matin exige une route ouverte.", "The morning convoy needs an open road."));
+                Add(L("Lever le pont", "Raise the bridge"), () => { v.Winch(); Close(); });
+                Add(L("Garder la route ouverte", "Keep the road open"), Close);
                 break;
             case Page.Trade:
-                header = "Le comptoir du hameau";
-                desc = $"Bourse   {S.Rubies} rubis";
-                Add("5 rations    •    2 rubis", () => { v.Buy(false); Close(); });
-                Add("4 bois et 2 pierres    •    4 rubis", () => { v.Buy(true); Close(); });
-                Add("Retour", Close);
+                header = L("Le comptoir du hameau", "Hamlet trading post");
+                desc = L($"Bourse   {S.Rubies} rubis", $"Purse   {S.Rubies} Rubies");
+                Add(L("5 rations    •    2 rubis", "5 rations    •    2 Rubies"), () => { v.Buy(false); Close(); });
+                Add(L("4 bois et 2 pierres    •    4 rubis", "4 Wood and 2 Stone    •    4 Rubies"), () => { v.Buy(true); Close(); });
+                Add(L("Retour", "Back"), Back);
                 break;
             case Page.Options:
-                header = "Ambiance";
-                desc = "Quatre niveaux, de 0 à 3";
-                Add($"Actions   {S.Effects}/3", () => { S.Effects = (S.Effects + 1) % 4; Sound("bois", false); });
-                Add($"Alertes   {S.Alarms}/3", () => { S.Alarms = (S.Alarms + 1) % 4; Sound("cloche", true); });
-                Add("Retour", Close);
+                header = L("Options du val", "Valley settings");
+                desc = L("Gauche / droite pour régler   •   Valider pour changer", "Left / right to adjust   •   Confirm to cycle");
+                foreach (Option choice in Enum.GetValues<Option>())
+                {
+                    string value = choice switch
+                    {
+                        Option.Actions => L($"Bruitages   {S.Effects}/3", $"Sound effects   {S.Effects}/3"),
+                        Option.Alerts => L($"Alertes   {S.Alarms}/3", $"Alerts   {S.Alarms}/3"),
+                        Option.Language => L("Langue   •   Français   /   English", "Language   •   English   /   Français"),
+                        Option.Guidance => L("Conseils en jeu", "In-game tips") + "    •    " + ToggleLabel(guidance),
+                        Option.Motion => L("Effets réduits", "Reduced effects") + "    •    " + ToggleLabel(reducedMotion),
+                        Option.Music => L("Musique", "Music") + $"   {scoreVolume}/3",
+                        _ => L("Sons du val", "Valley sounds") + $"   {natureVolume}/3"
+                    };
+                    Add(value, () => ChangeOption((int)choice));
+                }
+                Add(L("Retour", "Back"), Back);
+                break;
+            case Page.Retry:
+                header = L($"Revenir à l’aube du jour {S.Day} ?", $"Return to dawn on Day {S.Day}?");
+                desc = L("Vous gardez les jours précédents. Seule la dernière journée sera rejouée.",
+                    "You keep all previous days. Only the last day will be replayed.");
+                Add(L("Revoir le bilan", "Back to the report"), Close);
+                Add(L("Repartir à l’aube", "Try again at dawn"), RetryDawn);
                 break;
             case Page.Restart:
-                header = "Nouvelle colonie ?";
-                desc = "Le contenu de cet emplacement sera remplacé.";
-                Add("Conserver cette partie", Close);
-                Add("Recommencer • vallée initiale", () => { OpenFile(true); Save(); });
-                Add("Recommencer • autre graine", () => { OpenFile(true, true); Save(); });
+                header = L("Nouvelle colonie ?", "New settlement?");
+                desc = L("Le contenu de cet emplacement sera remplacé.", "This will replace the save in this slot.");
+                Add(L("Conserver cette partie", "Keep this save"), Back);
+                Add(L("Recommencer • vallée initiale", "Restart • Original valley"), () => { OpenFile(true); Save(); });
+                Add(L("Recommencer • autre graine", "Restart • New seed"), () => { OpenFile(true, true); Save(); });
                 break;
             case Page.Inventory:
-                header = "Sac de voyage";
-                desc = $"Vie {H.Hp}/{v.MaxLife}   •   Épée et bouclier   •   {S.Rubies} rubis\n" +
-                    (H.Cargo == Item.None ? "Bras libres" : $"Charge    {H.Count} {Valley.Label(H.Cargo)}") + "\n" +
-                    $"{(S.Axe ? "Hache d’acier" : "Hache de bois")}   •   {(S.Tools ? "Pic et maillet" : "Chercher le pic au nord")}\n" +
-                    $"{(S.Seeds ? "Semences du sud" : "Chariot à fouiller")}    •    {(S.Trading ? "Commerce rétabli" : "Famille à l’est")}\n" +
-                    $"Stock    {S.Wood} bois    {S.Stone} pierres    {S.Food} vivres\n" +
-                    $"Réservés    {v.Reserved(Item.Wood)} bois    {v.Reserved(Item.Stone)} pierres";
-                if (S.Campaign)
-                    desc += "\n" + v.ChapterName + "\n" + v.Objective;
+                header = L("Sac et carnet de route", "Pack and field journal");
                 if (H.Cargo != Item.None && H.Room == Place.Valley)
-                    Add("Poser la charge", () => { v.Drop(H); Close(); });
+                    Add(L("Poser la charge", "Drop cargo"), () => { v.Drop(H); Close(); });
                 if (S.Food > 0 && H.Hp < v.MaxLife && H.Down == 0)
-                    Add("Manger • 1 ration, +25 vie", () => { S.Food--; H.Hp = Math.Min(v.MaxLife, H.Hp + 25); Close(); });
-                Add("Carte et objectifs", () => Show(Page.Map));
-                Add("Retour", Close);
+                    Add(L("Manger • 1 ration, +25 vie", "Eat • 1 ration, +25 HP"), () => { S.Food--; H.Hp = Math.Min(v.MaxLife, H.Hp + 25); Close(); });
+                Add(L("Carte et objectifs", "Map and objectives"), () => Show(Page.Map));
+                Add(L("Retour", "Back"), Back);
+                for (int i = 1; i < StopCount; i++)
+                {
+                    int n = i;
+                    Add(Reward(n), () => { Show(Page.Map); sel = n; });
+                }
                 break;
             case Page.Help:
-                header = "Les cinq premières nuits";
-                desc = "Protégez le feu. Le chef vient la cinquième nuit.\n" +
-                $"Flèches / stick    Marcher     •     {ActionKey}    Agir\n{AttackKey}    Épée     •     {Bind(Buttons.Y)}    Bouclier\nC / RT    Roue     •     Croix    Placer     •     {ActionKey}    Valider\n" +
-                "1 à 6    Plans     •     R    Cloche     •     N    Crépuscule\nEspace    Planifier     •     Entrée / Start    Conseil\n" +
-                "I    Sac     •     G    Carte     •     K    Sauvegarde\n" +
-                "T / R3 / molette    Changer de cible à proximité\n" +
-                "Souris    Clic gauche pour agir, droit pour frapper";
-                Add("Conseils du premier soir", () => Show(Page.Tips));
-                Add("Habitants", () => Show(Page.Team));
-                Add("Retour", Close);
+                header = L("Guide et commandes", "Guide and controls");
+                Add(FirstDay ? L("Plans du premier soir", "First night plans") : L("Conseils du premier soir", "First night tips"), () => Show(Page.Tips));
+                Add(L("Habitants", "Villagers"), () => Show(Page.Team));
+                Add(L("Retour", "Back"), Back);
                 break;
             case Page.Tips:
-                header = "Avant la première nuit";
-                desc = "Le feu du camp doit survivre. Les ennemis viennent du sud.\n" +
-                    "À l’ouest du feu, la réserve reçoit vos récoltes.\n" +
-                    "Face à un arbre, agissez puis restez immobile.\n" +
-                    "Placez une tour et six pieux, ou une maison et une porte.\n" +
-                    "Rémi bâtit. Approchez du chantier pour l’aider.\n" +
-                    "Affectez un garde pour faire tirer la tour.\n" +
-                    "La cloche permet de défendre les postes.\n" +
-                    "Gardez une ration par habitant pour le soir.\n" +
-                    "Maintenez l’attaque et protégez la braise.";
-                Add("Préparer une construction", () => Show(Page.Wheel));
-                Add("Ouvrir le guide", () => Show(Page.Help));
-                Add("Retour au val", Close);
+                header = L("Avant la première nuit", "Before the first night");
+                if (FirstDay)
+                {
+                    Add(L("Voir le plan de la tour", "Preview tower defense"), () => OpenExample(false));
+                    Add(L("Voir le plan de la maison", "Preview house and gate"), () => OpenExample(true));
+                    Add(L("Construire librement", "Build freely"), () => Show(Page.Wheel));
+                    Add(L("Retour", "Back"), Back);
+                    break;
+                }
+                desc = L("Le feu du camp doit survivre. Les ennemis viennent du sud.\n", "Keep the fire burning. Raiders come from the south.\n") +
+                    L("À l’ouest du feu, la réserve reçoit vos récoltes.\n", "Take supplies to the storehouse west of the fire.\n") +
+                    L("Face à un arbre, agissez puis restez immobile.\n", "Face a tree, press Interact, then stand still.\n") +
+                    L("Placez une tour et six pieux, ou une maison et une porte.\n", "Build a tower and six palisades, or a house and a gate.\n") +
+                    L("Rémi bâtit. Approchez du chantier pour l’aider.\n", "Rémi builds. Walk up to the site to help him.\n") +
+                    L("Affectez un garde pour faire tirer la tour.\n", "Assign a Guard to fire from the watchtower.\n") +
+                    L("La cloche permet de défendre les postes.\n", "Ring the bell to call everyone to their posts.\n") +
+                    L("Gardez une ration par habitant pour le soir.\n", "Save one ration per villager for dusk.\n") +
+                    L("Maintenez l’attaque et protégez la braise.", "Hold Attack to keep fighting. Protect the fire.");
+                Add(L("Préparer une construction", "Open the build wheel"), () => Show(Page.Wheel));
+                Add(L("Ouvrir le guide", "Open the guide"), () => Show(Page.Help));
+                Add(L("Retour au val", "Back to the valley"), Close);
+                break;
+            case Page.Layout:
+                LayoutActions(result);
                 break;
             case Page.Map:
-                header = "Val de Saule";
-                Add("Retour", Close);
+                header = L("Val de Saule", "Willow Valley");
+                for (int i = 0; i < StopCount; i++)
+                {
+                    int n = i;
+                    Add(PlaceName(n), () => ChooseStop(n));
+                }
                 break;
         }
         return result;

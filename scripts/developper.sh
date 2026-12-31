@@ -29,7 +29,7 @@ case "${1:-tests}" in
         ;;
     publier)
         dotnet publish -p:PublishProfile=Triforge
-        paquet="TheLastSettlement-1.0.0.tfmod"
+        paquet="TheLastSettlement-1.1.0.tfmod"
         python3 scripts/controler.py ".triforge/Packages/$paquet"
         mkdir -p dist
         cp ".triforge/Packages/$paquet" dist/

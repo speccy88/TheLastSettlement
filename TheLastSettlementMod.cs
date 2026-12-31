@@ -14,10 +14,10 @@ public sealed partial class TheLastSettlementMod : Mod
 {
     public override string Id => "TheLastSettlement";
     public override string Name => "The Last Settlement";
-    public override Version Version => new(1, 0, 0);
+    public override Version Version => new(1, 1, 0);
     public override bool? OriginalGameOnly => true;
     public override string Author => "The Last Settlement";
-    public override string Description => "Veillez sur le feu du val de Saule. Explorez, bâtissez et défendez la colonie pendant cinq nuits, puis poursuivez jusqu’au jour 30. Jeu solo en français pour un profil distinct.";
+    public override string Description => "Gardez le feu en vie pendant cinq nuits et jusqu’au jour 30. Build your village and protect its fire for five nights, then take it to day 30. Solo • Français / English";
     public override void LoadServer(ModServer server)
     {
     }
@@ -33,10 +33,13 @@ public sealed partial class TheLastSettlementMod : Mod
     readonly int[] native = new int[Count];
     ModImage wall;
     const string DataKey = "vallée";
+    State dawn;
     public override void Load(ModContext context)
     {
         ctx = context;
         trace = Game.Launch.Get("TLS_TRACE") == "1";
+        ReadPreferences();
+        audioOff = Game.Launch.Get("TF_NOAUDIO") == "1";
         rules = Rules.Read(ctx.PathOf("Content/equilibre.json"));
         Game.Sound.MusicOff = true;
         Game.Ui.Title.Replace(Title);
@@ -65,7 +68,7 @@ public sealed partial class TheLastSettlementMod : Mod
         Game.Events.Game.Reset.Subscribe(_ => Leave());
         Game.Events.FileSelect.Opened.Subscribe(_ => Leave());
         Game.Events.Program.Paused.Subscribe(_ => Save());
-        Game.Events.Program.Quitting.Subscribe(_ => Save());
+        Game.Events.Program.Quitting.Subscribe(_ => { Save(); Silence(); });
         Game.Events.Input.Read.Subscribe(Input);
         Game.Events.Frame.Ended.Subscribe(e => Update(e.Frame));
         Game.Ui.Hud.AddFixed(Paint);
@@ -77,11 +80,14 @@ public sealed partial class TheLastSettlementMod : Mod
     void Leave()
     {
         if (playing)
+        {
             Game.Mouse.ShowsPointer = false;
+            Silence();
+        }
         playing = false;
         menu = Page.None;
     }
-    void OpenFile(bool restart = false, bool varied = false)
+    void OpenFile(bool restart = false, bool varied = false, State retry = null)
     {
         var data = ctx.FileData;
         slot = data.File;
@@ -90,22 +96,37 @@ public sealed partial class TheLastSettlementMod : Mod
             Leave();
             return;
         }
-        var state = restart ? null : data.Get<State>(DataKey);
+        var state = retry ?? (restart ? null : data.Get<State>(DataKey));
         if (!restart && data.Has(DataKey) && state == null)
             throw new InvalidDataException("Sauvegarde illisible. Conservez une copie du profil avant restauration.");
-        v = new Valley(rules, varied ? Game.Random.Next(1, 1000000) : 731, state);
+        v = new Valley(rules, varied ? Game.Random.Next(1, 1000000) : 731, state) { English = english };
         if (trace)
             v.Trace = Log;
         v.Audio = Sound;
-        subframe = state == null ? 0 : data.Get("phase", 0);
-        menu = Page.None;
+        lastScore = -1;
+        subframe = state == null || retry != null ? 0 : data.Get("phase", 0);
+        // A paused player may have spent supplies while the clock still reads
+        // zero. Reload the original dawn, never overwrite it with those plans.
+        dawn = state == null || retry != null ? null : data.Get<State>("aube");
+        if (dawn == null && S.Clock == 0 && S.Result == Result.Running)
+            dawn = v.DawnSnapshot();
+        pin = state == null ? -1 : data.Get("repere", -1);
+        if ((uint)pin >= StopCount)
+            pin = -1;
+        pathKey = (-1, -1, -1);
+        history.Clear();
+        homecoming = null;
+        // The first release did not save a dawn. Only the first day can be
+        // reconstructed from its seed without losing campaign progress.
+        if (dawn == null && S.Day == 1 && !S.Campaign)
+            dawn = new Valley(rules, S.Seed).S;
+        Show(Page.None);
         previous = Buttons.None;
         lockAction = true;
         input = default;
         playing = true;
         planned = false;
         targetIndex = 0;
-        thumbDown = false;
         bufferedHit = false;
         view?.ResetMotion();
         mouseTracked = false;
@@ -117,13 +138,41 @@ public sealed partial class TheLastSettlementMod : Mod
         if (trace)
             Log($"État lu {Fingerprint()}");
     }
+    void RetryDawn()
+    {
+        var state = v.Retry(dawn);
+        if (state == null)
+            return;
+        OpenFile(retry: state);
+        Save();
+        Sound("aube", true);
+    }
+    void NextDay()
+    {
+        if (S.Result == Result.Five)
+        {
+            if (!v.ContinueCampaign())
+                return;
+        }
+        else
+            v.Resume();
+        dawn = v.DawnSnapshot();
+        history.Clear();
+        homecoming = null;
+        Show(Page.None);
+        planned = false;
+        Save();
+    }
     public override void OnSaving(ModFileData data)
     {
         if (!playing || slot != data.File)
             return;
         data.Set("saule", 1);
         data.Set(DataKey, S);
+        if (dawn != null)
+            data.Set("aube", dawn);
         data.Set("phase", subframe);
+        data.Set("repere", pin);
         data.Set("jour", S.Day);
         data.Set("braise", v.Hearth.Hp);
         data.Set("bilan", (int)S.Result);
@@ -141,9 +190,33 @@ public sealed partial class TheLastSettlementMod : Mod
     }
     void Sound(string name, bool alert)
     {
+        if (!reducedMotion && device == Device.Pad)
+        {
+            if (name == "parade")
+                Game.Controls.Vibrate(.23f, .62f, 90);
+            else if (name is "bouclier" or "charge")
+                Game.Controls.Vibrate(.18f, .26f, 60);
+        }
         int gain = alert ? S.Alarms : S.Effects;
+        if (audioOff)
+            return;
+        if (alert && gain > 0)
+            duck = 55;
         if (gain > 0)
-            Game.Sound.PlayEffectFile(ctx, "Content/sons/" + name + ".wav", 0, gain * .17f);
+        {
+            float level = name switch
+            {
+                "pas" => .055f,
+                "page" => .071f,
+                "lame" => .112f,
+                "piece" => .105f,
+                "tir" => .125f,
+                _ => .17f
+            };
+            bool played = Game.Sound.PlayEffectFile(ctx, "Content/sons/" + name + ".wav", pan: 0, volume: gain * level * OutputGain);
+            if (!played && trace)
+                Log("Effet indisponible • " + name);
+        }
     }
     void Probe(int i)
     {
@@ -182,6 +255,7 @@ public sealed partial class TheLastSettlementMod : Mod
     double updateCost, paintCost;
     void Update(long frame)
     {
+        Soundscape();
         if (!playing || !Game.World.IsPlaying)
             return;
         if (view == null)
@@ -192,7 +266,7 @@ public sealed partial class TheLastSettlementMod : Mod
             Log($"Triforge API {ModApi.Version} • {motifs.Count} motifs • {motifs.Missing.Count} substitutions {string.Join(",", motifs.Missing)}");
         }
         long start = trace ? Stopwatch.GetTimestamp() : 0;
-        if ((frame & 3) == 0)
+        if ((frame & 3) == 0 && !stillScene)
             view.Stream();
         if (!Frozen && S.Result == Result.Running)
         {
@@ -203,9 +277,14 @@ public sealed partial class TheLastSettlementMod : Mod
                 view.Capture(v);
                 v.Tick(input with
                 {
-                    Hit = input.Hit || bufferedHit
+                    Hit = input.Hit || bufferedHit,
+                    Pressed = bufferedHit
                 });
                 bufferedHit = false;
+                if (LettingPass)
+                    CheckPassage();
+                if (H.Down == 0 && H.Walk > 0 && H.Walk % 10 == 3)
+                    Sound("pas", false);
                 if (S.Result != Result.Running)
                 {
                     Show(Page.None);
@@ -237,6 +316,8 @@ public sealed partial class TheLastSettlementMod : Mod
             }
         }
     }
+    bool stillScene;
+    int stillWidth, stillHeight;
     void Paint(UiPainter p)
     {
         if (!playing || !Game.World.IsPlaying || view == null)
@@ -244,11 +325,26 @@ public sealed partial class TheLastSettlementMod : Mod
         long start = trace ? Stopwatch.GetTimestamp() : 0;
         origin = p.GamePoint(0, 0);
         scale = (p.GamePoint(256, 256) - origin) / 256;
-        view.Draw(v, p.Width, p.Height, S.Tick * 2 + subframe / 5, menu == Page.Build);
+        // A paused panel can keep the last unadorned landscape. Its controls
+        // and the victory banner remain live at display rate.
+        bool panel = PanelActive;
+        if (!panel || !stillScene || view.LowMotion != reducedMotion || stillWidth != p.Width || stillHeight != p.Height)
+        {
+            view.LowMotion = reducedMotion;
+            view.Draw(v, p.Width, p.Height, S.Tick * 2 + subframe / 5, menu == Page.Build, menu == Page.Layout);
+            if (menu == Page.Layout)
+                LayoutPreview();
+            stillWidth = p.Width;
+            stillHeight = p.Height;
+        }
+        stillScene = panel;
         if (menu == Page.Build)
             Preview();
         else if (menu == Page.None && S.Result == Result.Running)
+        {
+            ShowWay();
             Indicate();
+        }
         var image = view.P;
         p.Pixels(image.W, image.H, image.Data, new(0, 0, image.W * view.Zoom, image.H * view.Zoom));
         Hud(p);

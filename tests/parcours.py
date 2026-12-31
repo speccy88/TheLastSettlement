@@ -65,11 +65,14 @@ class Pad:
         self.press(self.R)
         self.shot()
 
-    def run(self, name, **kwargs):
+    def run(self, name, english=False, **kwargs):
+        extra = ["--TF_HOLD=" + ";".join(self.keys)]
+        if english:
+            extra.append("--TLS_LANG=en")
         return run(
             name,
             shots=";".join(map(str, sorted(self.shots))),
-            extra=["--TF_HOLD=" + ";".join(self.keys)],
+            extra=extra,
             **kwargs,
         )
 
@@ -183,12 +186,15 @@ if __name__ == "__main__":
         campaign(p, 85000, end)
     out = p.run(
         sys.argv[1],
+        english="--english" in sys.argv,
         wide="--wide" in sys.argv,
         live="--live" in sys.argv,
         timeout=1800 if "--live" in sys.argv else 300,
         pack=next((a for a in sys.argv[3:] if a.endswith(".tfmod")), None),
     )
     log = (out / "profile/Mods/mods.log").read_text()
+    if "--english" in sys.argv:
+        assert "Preferences EN" in log and "Language FR" not in log
     print(
         "\n".join(
             line
